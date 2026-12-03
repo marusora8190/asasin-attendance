@@ -373,7 +373,7 @@ table.att-table tbody tr:hover { background: #fbfaf6; }
 .roles-toolbar button:disabled { opacity: 0.4; cursor: default; }
 .roles-status { font-size: 13px; }
 /* 神殿掃除当番表の上の段：入力欄を小さくして1行に収める（2026/12/3〜） */
-.roster-toolbar { gap: 8px; }
+.roster-toolbar { gap: 8px; margin-bottom: 8px; padding-bottom: 10px; }
 /* 画面が広いときは、下の当番表（幅1200px）より横に広げて1行に並べる。狭いときは今までどおり折り返す */
 @media screen {
   .roster-toolbar { width: min(1400px, calc(100vw - 252px)); margin-left: 50%; transform: translateX(-50%); box-sizing: border-box; }
@@ -7470,7 +7470,7 @@ const dayLabels = [state.rosterDay1, state.rosterDay2, state.rosterDay3];
           <button class="btn-dark" id="roster-print-btn">印刷 / PDFで保存</button>
         </div>
       </div>
-      <p class="no-print hint-text" style="margin-top:0;margin-bottom:16px;">
+      <p class="no-print hint-text" style="margin-top:0;margin-bottom:8px;">
         班の枠をクリックしたまま掴むと、位置をずらして配置できます(自動的に保存されます)。<br>
         班の枠をクリックすると青い枠で囲まれ、キーボードの矢印キー(↑↓←→)で少しずつ動かせます(Shiftを押しながらだと大きく動きます)。枠の外をクリックするか、Escキーで選ぶのをやめます。<span id="piece-save-note" style="color:var(--color-absent);font-weight:700;"></span>
       </p>
