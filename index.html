@@ -118,20 +118,22 @@ nav.app-nav .nav-toggle-btn:hover { color: var(--color-navy); background: var(--
 .app-shell.nav-collapsed nav.app-nav { width: 34px; }
 .app-shell.nav-collapsed nav.app-nav .inner { display: none; }
 .app-shell.nav-collapsed nav.app-nav .nav-toggle-btn { padding: 14px 0; font-size: 18px; border-bottom: none; flex: 1; display: flex; justify-content: center; align-items: flex-start; }
-nav.app-nav .tabs { display: flex; flex-direction: column; padding: 8px 0; }
+nav.app-nav .tabs { display: flex; flex-direction: column; padding: 6px 0 4px; }
+/* メニューのまとまり（見出し＋項目） */
+nav.app-nav .nav-group { display: flex; flex-direction: column; padding: 4px 8px 6px; }
+nav.app-nav .nav-group + .nav-group { border-top: 1px solid var(--color-line); padding-top: 8px; }
+nav.app-nav .nav-group-title {
+  padding: 4px 12px 4px; font-size: 11px; font-weight: 600; letter-spacing: 0.08em; color: var(--color-ink-soft);
+}
 nav.app-nav .tab {
-  padding: 12px 20px; font-size: 14px; background: none; border: none; text-align: left;
-  border-left: 3px solid transparent; color: var(--color-ink-soft);
+  display: flex; align-items: center; gap: 8px;
+  padding: 8px 12px; margin: 1px 0; font-size: 14px; background: none; border: none; text-align: left;
+  border-left: 3px solid transparent; border-radius: 0 8px 8px 0; color: var(--color-ink);
 }
-nav.app-nav .tab.active { border-color: var(--color-navy); color: var(--color-navy); font-weight: 500; background: var(--color-paper); }
-nav.app-nav .admin-menu-btn {
-  margin: 8px 12px 0; padding: 9px 10px; font-size: 13px; text-align: left;
-  background: var(--color-paper); border: 1px solid var(--color-line); border-radius: 8px; color: var(--color-navy);
-}
-nav.app-nav .admin-menu-btn:hover { border-color: var(--color-navy); }
-nav.app-nav .admin-tabs { display: flex; flex-direction: column; border-top: 1px dashed var(--color-line); margin-top: 8px; padding-top: 4px; }
-nav.app-nav .admin-tabs[hidden] { display: none; }
-nav.app-nav .admin-tabs-title { padding: 6px 20px 2px; font-size: 11px; color: var(--color-ink-soft); }
+nav.app-nav .tab:hover { background: var(--color-paper); color: var(--color-navy); }
+nav.app-nav .tab .tab-icon { width: 18px; text-align: center; font-size: 14px; flex-shrink: 0; }
+nav.app-nav .tab .tab-lock { margin-left: auto; font-size: 11px; opacity: 0.7; }
+nav.app-nav .tab.active { border-color: var(--color-navy); color: var(--color-navy); font-weight: 600; background: var(--color-paper); }
 nav.app-nav .sidebar-footer {
   padding: 16px 20px; display: flex; flex-direction: column; align-items: flex-start; gap: 8px;
   border-top: 1px solid var(--color-line); margin-top: 8px;
@@ -855,10 +857,11 @@ function setupSidebarToggle() {
   refresh();
 }
 
-// ==================== 管理者メニュー（サイドバーの「マスター」〜「設定」） ====================
+// ==================== 設定のパスワード（元の「管理者メニュー」のパスワード） ====================
+// 2026/12/3〜：パスワードが要るのは「設定」だけ。ほかの画面はいつもメニューに出ている。
 // 画面の表示を分けるだけで、データベースの守り方は変わらない（ログインした人は今までどおり読み書きできる）。
 // パスワードはそのまま書かず、ハッシュ（元に戻せない形）だけを入れている。
-const ADMIN_MENU_VIEWS = new Set(['master', 'categories-page', 'category-members-page', 'nioigake-roles-page', 'docs', 'references', 'ceremony-times-page', 'settings']);
+const ADMIN_MENU_VIEWS = new Set(['settings']);
 const ADMIN_MENU_HASH = 'f02ed4224dacaddab24a0ba2953400ea3b39211d5a2272dddbb7bd1b591baf1c';
 const ADMIN_MENU_KEY = 'asagami_admin_menu_unlocked';
 function isAdminMenuUnlocked() {
@@ -881,8 +884,8 @@ function askAdminMenuPassword() {
     wrap.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:2147483647;display:flex;align-items:center;justify-content:center;padding:16px;';
     wrap.innerHTML = `
       <div style="background:white;border-radius:12px;padding:20px;width:100%;max-width:340px;box-shadow:0 8px 30px rgba(0,0,0,.25);">
-        <h3 style="margin:0 0 8px;font-size:16px;color:var(--color-navy);">🔑 管理者メニュー</h3>
-        <p style="margin:0 0 12px;font-size:13px;color:var(--color-ink-soft);">管理者メニューのパスワードを入れてください。</p>
+        <h3 style="margin:0 0 8px;font-size:16px;color:var(--color-navy);">🔑 設定を開く</h3>
+        <p style="margin:0 0 12px;font-size:13px;color:var(--color-ink-soft);">設定のパスワード（今までの管理者メニューのパスワード）を入れてください。</p>
         <input type="password" id="admin-menu-pw" autocomplete="off" style="width:100%;box-sizing:border-box;padding:8px 10px;font-size:15px;border:1px solid var(--color-line);border-radius:6px;" />
         <p id="admin-menu-pw-msg" style="margin:6px 0 0;min-height:18px;font-size:12px;color:var(--color-absent);"></p>
         <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:10px;">
@@ -909,14 +912,14 @@ function askAdminMenuPassword() {
     setTimeout(() => input.focus(), 0);
   });
 }
+// メニューの「設　定」の横に、パスワードが必要なら 🔒 を出す
 function refreshAdminMenu() {
-  const btn = document.getElementById('admin-menu-btn');
-  const tabs = document.getElementById('admin-tabs');
-  if (!btn || !tabs) return;
+  const tab = document.getElementById('settings-tab');
+  const lock = document.getElementById('settings-tab-lock');
+  if (!tab || !lock) return;
   const on = isAdminMenuUnlocked();
-  tabs.hidden = !on;
-  btn.textContent = on ? '🔒 管理者メニューを閉じる' : '🔑 管理者メニュー';
-  btn.title = on ? '管理者メニューを隠します（次に開くときはパスワードが必要です）' : 'パスワードを入れると、マスター〜設定の画面が出ます';
+  lock.textContent = on ? '' : '🔒';
+  tab.title = on ? '' : '開くときにパスワードが必要です';
 }
 async function openAdminMenu() {
   if (isAdminMenuUnlocked()) return true;
@@ -927,24 +930,13 @@ async function openAdminMenu() {
   return true;
 }
 function setupAdminMenu() {
-  const btn = document.getElementById('admin-menu-btn');
-  if (!btn) return;
-  btn.addEventListener('click', async () => {
-    if (isAdminMenuUnlocked()) {
-      setAdminMenuUnlocked(false);
-      refreshAdminMenu();
-      if (ADMIN_MENU_VIEWS.has(state.view)) { state.view = 'grid'; updateNavActive(); renderView(); }
-    } else {
-      await openAdminMenu();
-    }
-  });
   refreshAdminMenu();
 }
 function renderAdminMenuLockedView(container) {
   container.innerHTML = `
     <div class="grid-wrap">
-      <div class="grid-header"><div><p class="eyebrow">出欠管理システム</p><h1 class="font-display">管理者用の画面です</h1></div></div>
-      <p class="hint-text">この画面は管理者メニューの中にあります。左のメニューの「🔑 管理者メニュー」でパスワードを入れると開けます。</p>
+      <div class="grid-header"><div><p class="eyebrow">出欠管理システム</p><h1 class="font-display">設定はパスワードが必要です</h1></div></div>
+      <p class="hint-text">「設　定」の画面は、パスワード（今までの管理者メニューのパスワード）を入れると開けます。</p>
       <button class="btn-dark" id="admin-locked-open-btn" style="margin-top:12px;">🔑 パスワードを入れて開く</button>
     </div>`;
   container.querySelector('#admin-locked-open-btn').addEventListener('click', async () => {
@@ -975,22 +967,33 @@ async function renderMainShell() {
         <button class="nav-toggle-btn" id="nav-toggle-btn" type="button"></button>
         <div class="inner">
           <div class="tabs">
-            <button class="tab" data-view="grid">出欠入力</button>
-            <button class="tab" data-view="report">神殿掃除報告書</button>
-            <button class="tab" data-view="roster">神殿掃除当番表</button>
-            <button class="tab" data-view="report-geppai">月例参拝報告書</button>
-            <button class="tab" data-view="help">使い方</button>
-            <button class="admin-menu-btn" id="admin-menu-btn" type="button"></button>
-            <div class="admin-tabs" id="admin-tabs" hidden>
-              <div class="admin-tabs-title">管理者メニュー</div>
-              <button class="tab" data-view="master">マスター</button>
-              <button class="tab" data-view="categories-page">表示区分</button>
-              <button class="tab" data-view="category-members-page">区分名簿</button>
-              <button class="tab" data-view="nioigake-roles-page">にをいがけデー役割</button>
-              <button class="tab" data-view="docs">資料作成</button>
-              <button class="tab" data-view="references">参考資料</button>
-              <button class="tab" data-view="ceremony-times-page">慰労拝受記録</button>
-              <button class="tab" data-view="settings">設　定</button>
+            <div class="nav-group">
+              <div class="nav-group-title">出　欠</div>
+              <button class="tab" data-view="grid"><span class="tab-icon">✅</span>出欠入力</button>
+            </div>
+            <div class="nav-group">
+              <div class="nav-group-title">報告書・当番表</div>
+              <button class="tab" data-view="report"><span class="tab-icon">📝</span>神殿掃除報告書</button>
+              <button class="tab" data-view="roster"><span class="tab-icon">🗓</span>神殿掃除当番表</button>
+              <button class="tab" data-view="report-geppai"><span class="tab-icon">📝</span>月例参拝報告書</button>
+            </div>
+            <div class="nav-group">
+              <div class="nav-group-title">名簿・区分</div>
+              <button class="tab" data-view="master"><span class="tab-icon">👥</span>マスター</button>
+              <button class="tab" data-view="categories-page"><span class="tab-icon">🏷</span>表示区分</button>
+              <button class="tab" data-view="category-members-page"><span class="tab-icon">📋</span>区分名簿</button>
+              <button class="tab" data-view="nioigake-roles-page"><span class="tab-icon">🎌</span>にをいがけデー役割</button>
+            </div>
+            <div class="nav-group">
+              <div class="nav-group-title">資料・記録</div>
+              <button class="tab" data-view="docs"><span class="tab-icon">📄</span>資料作成</button>
+              <button class="tab" data-view="references"><span class="tab-icon">📚</span>参考資料</button>
+              <button class="tab" data-view="ceremony-times-page"><span class="tab-icon">⏱</span>慰労拝受記録</button>
+            </div>
+            <div class="nav-group">
+              <div class="nav-group-title">そ の 他</div>
+              <button class="tab" data-view="help"><span class="tab-icon">❓</span>使い方</button>
+              <button class="tab" data-view="settings" id="settings-tab"><span class="tab-icon">⚙️</span>設　定<span class="tab-lock" id="settings-tab-lock"></span></button>
             </div>
           </div>
           <div class="sidebar-footer" id="sidebar-footer">
@@ -1006,7 +1009,11 @@ async function renderMainShell() {
   setupAdminMenu();
 
   document.querySelectorAll('.tab').forEach((btn) => {
-    btn.addEventListener('click', () => {
+    btn.addEventListener('click', async () => {
+      // 「設　定」は、まだパスワードを入れていなければここで聞く（やめたら今の画面のまま）
+      if (ADMIN_MENU_VIEWS.has(btn.dataset.view) && !isAdminMenuUnlocked()) {
+        if (!(await openAdminMenu())) return;
+      }
       // ほかの端末（スマホの現場入力など）で入力された内容も反映されるよう、年ごとの出欠は開くたびに読み直す
       state.yearlyAttendanceLoadedCategory = null;
       state.view = btn.dataset.view;
@@ -1123,7 +1130,7 @@ function renderView() {
   if (state.view === 'archive') { state.view = 'grid'; updateNavActive(); }
   // 資料作成の画面から離れるときは、未保存の変更をすぐ保存する
   if (state.view !== 'docs' && typeof docsState !== 'undefined' && docsState.dirty) flushDocSave();
-  // 管理者メニューの画面は、管理者メニューのパスワードを入れるまで開けない
+  // 「設　定」は、設定のパスワード（元の管理者メニューのパスワード）を入れるまで開けない
   if (ADMIN_MENU_VIEWS.has(state.view) && !isAdminMenuUnlocked()) { renderAdminMenuLockedView(container); return; }
   if (state.view === 'docs') renderDocsView(container);
   else if (state.view === 'references') renderRefsView(container);
@@ -4133,7 +4140,7 @@ function renderHelpView(container) {
 
       <section class="help-section">
         <h2>⑬ 設定</h2>
-        <p>左のメニューの「🔑 管理者メニュー」の中のいちばん下の「設　定」で、このアプリの管理に必要なこと(URL・バックアップ・困ったときの対処など)を確かめられます。</p>
+        <p>左のメニューのいちばん下の「設　定」（開くときにパスワードが必要）で、このアプリの管理に必要なこと(URL・バックアップ・困ったときの対処など)を確かめられます。</p>
         <ul>
           <li>項目の見出しを押すと開き、もう一度押すと閉じます。URLの横の「コピー」で、URLをコピーできます。</li>
           <li>「⬇ GitHubから最新のファイルをダウンロードするときのURL」では、GitHubに入っているいちばん新しいアプリのファイル(index.html)を保存できます。</li>
@@ -4144,7 +4151,7 @@ function renderHelpView(container) {
       <section class="help-section">
         <h2>年度・ログインについて</h2>
         <ul>
-          <li>左のメニューの「マスター」「表示区分」「区分名簿」「にをいがけデー役割」「資料作成」「参考資料」「慰労拝受記録」「設　定」(⑥〜⑬)は、「🔑 管理者メニュー」の中にあります。押して管理者メニューのパスワードを入れると出ます。一度入れると、そのタブ(画面)を閉じるか「🔒 管理者メニューを閉じる」を押すまで出たままです。</li>
+          <li>左のメニューは「出欠」「報告書・当番表」「名簿・区分」「資料・記録」「その他」のまとまりに分かれていて、すべての項目がいつも出ています。パスワードが必要なのは「設　定」(⑬)だけです(横に🔒が出ます)。一度入れると、そのタブ(画面)を閉じるまでパスワードなしで開けます。</li>
           <li>左のメニューの一番上にある「« メニューを隠す」を押すと、メニューが細くたたまれて画面を広く使えます。たたんだ後は、左端の「»」を押すと元に戻ります。この状態は次に開いたときも覚えています。</li>
           <li>左下の「Update」ボタンを押すと、最新版を読み込み直します。<strong>押す前に開いていた画面(開いていた資料も含む)にそのまま戻ります。</strong>資料作成で入力中の内容も、読み込み直す前に保存されます。</li>
           <li>出欠データは年度ごとに分かれて保存されます。年度が変わっても、過去の年度のデータは消えず、「年度」のプルダウンでいつでも見返せます。</li>
@@ -4252,9 +4259,9 @@ function renderSettingsView(container) {
             <li>「古いデータの整理」だけは、削除の直前に管理者パスワード（②〜⑤で削除するときと同じもの）を確かめます。わからなければ「やめる」を押せば、何も消えません。</li>
             <li>パスワードはこの画面にもマスターファイルにも書いていません（管理者が別に保管）。忘れた・変えたいときは、Claudeに頼めば変更できます。</li>
             <li>⑥のパスワードを変えたときは、各端末でもう一度ログインが必要になります。</li>
-            <li>左のメニューの「マスター」〜「設　定」（使い方は除く）は、「🔑 管理者メニュー」の中にあり、管理者メニューのパスワードを入れたときだけ出ます（2026年10月14日〜）。一度入れると、タブを閉じるか「🔒 管理者メニューを閉じる」を押すまで出たままです。</li>
-            <li>管理者メニューのパスワードは、⑥のログインのパスワード・②〜⑤の管理者パスワード・「🛠 修正を頼むとき」のパスワードとは別のものです。この画面にもマスターファイルにも書いていません（管理者が別に保管）。アプリのファイルには元に戻せない形でしか入れていないため、ファイルを見てもわかりません。変えたいときはClaudeに頼みます。</li>
-            <li>管理者メニューは画面の表示を分けるだけで、データベースの守り方は変わりません（ログインした人は、今までどおり読み書きできます）。</li>
+            <li>左のメニューの項目はすべていつも出ています。パスワードが必要なのは「設　定」だけです（2026年12月3日〜。それまではマスター〜設定が「🔑 管理者メニュー」の中にありました）。一度入れると、タブを閉じるまでパスワードなしで開けます。</li>
+            <li>設定のパスワード（元の「管理者メニューのパスワード」と同じもの）は、⑥のログインのパスワード・②〜⑤の管理者パスワード・「🛠 修正を頼むとき」のパスワードとは別のものです。この画面にもマスターファイルにも書いていません（管理者が別に保管）。アプリのファイルには元に戻せない形でしか入れていないため、ファイルを見てもわかりません。変えたいときはClaudeに頼みます。</li>
+            <li>設定のパスワードは画面の表示を分けるだけで、データベースの守り方は変わりません（ログインした人は、今までどおり読み書きできます）。</li>
           </ul>
         </div>
       </details>
@@ -4263,7 +4270,7 @@ function renderSettingsView(container) {
         <summary>🗑 古いデータの整理${hint}</summary>
         <div class="settings-body">
           <ul>
-            <li>場所：「出欠入力」の「Excelで書き出し」の右横と、「マスター」画面（管理者メニューの中）にある「古いデータの整理」ボタン（どちらも同じ動きです）。</li>
+            <li>場所：「出欠入力」の「Excelで書き出し」の右横と、「マスター」画面にある「古いデータの整理」ボタン（どちらも同じ動きです）。</li>
             <li>⑥の出欠は日付ではなく「年度」で管理しているため、選んだ年度より前の年度をまとめて削除します。</li>
             <li>消すもの：出欠記録、年度そのもの（年度の選択欄からも消えます）、会場外・会場内の時刻、にをいがけデーの役割。</li>
             <li>消さないもの：名簿・部署・立場・区分・区分名簿（消した年度の名簿も残ります）・参考資料・資料作成・慰労拝受記録。</li>
@@ -4313,7 +4320,7 @@ function renderSettingsView(container) {
             <li>パスワード画面が出る・出欠が表示されない：その端末でログインしていないか、ログインが切れています。パスワードを入れてください。</li>
             <li><strong>パスワード画面が出ないのに、出欠や名簿が空っぽ</strong>：ログイン画面の無い古いファイルで上書きされた可能性が高いです。Claudeに「⑥のログイン画面が残っているか確認して」と頼んでください。</li>
             <li>メニューが見えない：左端の「»」を押してください。</li>
-            <li>「マスター」〜「設　定」が見えない：左のメニューの「🔑 管理者メニュー」を押して、管理者メニューのパスワードを入れてください。</li>
+            <li>「設　定」が開かない：押すとパスワードを聞かれるので、設定のパスワード（元の管理者メニューのパスワード）を入れてください。</li>
             <li>アップロード後、反映まで数分かかることがあります。GitHubの「Actions」で「pages build and deployment」が緑のチェックになれば公開完了です。</li>
             <li>心配なときは、Claudeに「1000件対策とログイン機能が残っているか確認してください」と頼めば、変更履歴から確かめられます。</li>
           </ul>
@@ -4329,7 +4336,7 @@ function renderSettingsView(container) {
             <li>出欠の月の番号は、年度の始まりから数えます（4月＝1、10月＝7、3月＝12）。年ごとの区分では、1＝事前調査、2＝会場外、3＝会場内です。</li>
             <li>スマホの現場入力で保存すると、タップした人だけが出席（○）になり、ほかの人は空欄のままです（×にはしません）。「事前調査」だけは、タップしていない人を欠席（×）として保存します。</li>
             <li>データベース（Supabase）は、②③④⑤と同じ「スパーベース」プロジェクトを共用しています。</li>
-            <li>左のメニューは、出欠入力・神殿掃除報告書・神殿掃除当番表・月例参拝報告書・使い方がいつも出ていて、その下の「🔑 管理者メニュー」の中に、マスター・表示区分・区分名簿・にをいがけデー役割・資料作成・参考資料・慰労拝受記録・設定があります（2026年10月14日〜）。</li>
+            <li>左のメニューは、まとまりごとに分けています（2026年12月3日〜）。出欠＝出欠入力／報告書・当番表＝神殿掃除報告書・神殿掃除当番表・月例参拝報告書／名簿・区分＝マスター・表示区分・区分名簿・にをいがけデー役割／資料・記録＝資料作成・参考資料・慰労拝受記録／その他＝使い方・設定。パスワードが必要なのは設定だけです。</li>
             <li>「マスター」には、メンバーの部署と立場を、区分の名簿に関係なく全員分まとめて変えられる画面があります（「メンバーの部署を変更」「メンバーの立場を変更」。立場は2026年10月14日〜）。出欠入力の部署・立場の欄と同じ名簿を書き換えます。</li>
             <li>神殿掃除当番表の部署の枠は、マウスで動かすほか、クリックで選んで矢印キーで少しずつ動かせます（Shiftで大きく。2026年11月27日〜）。位置は asagami_duty_positions に保存します。</li>
             <li>「資料作成」の表は、手で入力する表で、出欠とはつながっていません。ただし「にをいがけデー参加表を自動で作る」を押すと、その時点の出欠（○の人。または区分名簿の全員）・区分名簿の並び順・「にをいがけデー役割」（総＝責任者、運＝マイクロ、神＝○、責＝☆）・日付から、新しい表を1つ作ります（2026年11月27日〜）。作った表には印（data.auto）が付いていて、開くたびに最新の内容で作り直して保存します（表の中を手で直した所は消え、列の幅と用紙の設定は残ります）。「複製」したコピーは印を外し、作り直さないふつうの表になります。</li>
