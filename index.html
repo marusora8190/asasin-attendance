@@ -557,7 +557,7 @@ tr[data-row-member].drag-over-bottom { box-shadow: inset 0 -2px 0 0 var(--color-
    方眼の線は画面だけで、印刷には出ない。 */
 @media screen {
   .report-page.report-page-movable {
-    width: 166mm; height: 240mm; max-width: none; flex-shrink: 0;
+    width: 166mm; height: auto; min-height: 240mm; max-width: none; flex-shrink: 0;
     background-color: white;
     background-image:
       linear-gradient(to right, rgba(0,0,0,0.10) 1px, transparent 1px),
@@ -567,9 +567,6 @@ tr[data-row-member].drag-over-bottom { box-shadow: inset 0 -2px 0 0 var(--color-
   }
   .report-preview.report-preview-movable { align-items: flex-start; overflow-x: auto; }
   .report-preview.report-preview-movable .report-page { margin: 0 auto; }
-}
-@media print {
-  .report-page.report-page-movable { overflow: hidden; }
 }
 .report-move { cursor: grab; }
 .report-move.dragging-report { cursor: grabbing; }
@@ -4152,7 +4149,7 @@ function renderHelpView(container) {
           <li>「年度」「対象月」「部署名(表題)」を設定してから、「印刷 / PDFで保存」を押してください。</li>
           <li>「左：人数」で、氏名一覧を左右どちらに何名ずつ振り分けるか調整できます(「自動(半分ずつ)」で元に戻せます)。</li>
           <li>人数が多い月は、文字サイズはそのまま、行の余白だけ自動的に少し詰めて1枚に収まるよう調整されます。</li>
-          <li><strong>印刷の位置をずらす</strong>(2026年12月3日〜):画面では印刷される範囲(B5の用紙から周りの余白5mmを除いた所)が、方眼紙のような薄い線(5mmごと)の入った白い紙で表示されます。方眼の線は画面だけで、印刷には出ません。中身(表題から氏名の表まで)を手のマークで掴んで動かすと、印刷する位置を0.5mmずつずらせます。離すと自動で保存され、次に開いたときや別のパソコンでも同じ位置になります。「位置を元に戻す」で元の位置に戻せます。白い紙からはみ出した所は印刷されません。当番表の「配置をリセット」では、報告書の位置は戻りません。月例参拝報告書でも同じようにできます(位置は神殿掃除報告書と別々に保存されます)。</li>
+          <li><strong>印刷の位置をずらす</strong>(2026年12月3日〜):画面では印刷される範囲(B5の用紙から周りの余白5mmを除いた所)が、方眼紙のような薄い線(5mmごと)の入った白い紙で表示されます。方眼の線は画面だけで、印刷には出ません。中身(表題から氏名の表まで)を手のマークで掴んで動かすと、印刷する位置を0.5mmずつずらせます。離すと自動で保存され、次に開いたときや別のパソコンでも同じ位置になります。「位置を元に戻す」で元の位置に戻せます。当番表の「配置をリセット」では、報告書の位置は戻りません。月例参拝報告書でも同じようにできます(位置は神殿掃除報告書と別々に保存されます)。</li>
         </ul>
       </section>
 
