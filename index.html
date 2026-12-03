@@ -319,6 +319,7 @@ nav.app-nav .logout { font-size: 12px; color: var(--color-ink-soft); text-decora
 /* 出欠入力：見出しを一番上に。見出しの横に今の区分、ボタンはその下の段（2026/12/3〜） */
 .grid-wrap.grid-wrap-top { padding-top: 10px; }
 .grid-header.grid-header-top { flex-direction: column; align-items: flex-start; gap: 12px; }
+.grid-title-btns { display: flex; gap: 8px; flex-wrap: wrap; }
 .grid-title-row { display: flex; align-items: center; flex-wrap: wrap; gap: 20px; padding-right: 150px; }
 #grid-cleanup-panel:not(:empty) { margin-bottom: 16px; }
 .grid-header h1 { font-size: 20px; margin: 0; color: var(--color-navy); }
@@ -4075,7 +4076,7 @@ function renderHelpView(container) {
         <h2>① 出欠入力</h2>
         <p>メンバーごとに、区分ごとの出欠(○×)を入力する画面です。</p>
         <ul>
-          <li>「Excelで書き出し」の右横の<strong>「古いデータの整理」</strong>を押すと、左のメニューの「古いデータの整理」と同じ画面が画面の上部に開きます(もう一度押すと閉じます)。使い方は⑥の説明と同じです。</li>
+          <li>「営繕課出欠記録」の横の「Excelで書き出し」の右横の<strong>「古いデータの整理」</strong>を押すと、左のメニューの「古いデータの整理」と同じ画面が画面の上部に開きます(もう一度押すと閉じます)。使い方は⑥の説明と同じです。</li>
           <li>入力する区分は、左のメニューの大項目(神殿掃除・月例参拝・慰労拝受・にをいがけデーなど)の中の「出欠入力」で切り替えます。いちばん上の「営繕課出欠記録」の横に、今の区分の名前が出ます。区分の種類は「表示区分」タブで追加・変更でき、出欠入力画面に表示するかどうかも区分ごとに選べます。</li>
           <li>「朝の神殿掃除」「月例参拝」など月ごとの区分は、各月のマスをクリックすると空欄→○→×→空欄の順に切り替わります。</li>
           <li>「年ごと」に設定された区分は、月の代わりに「立教○○○年」の列が並びます。「慰労拝受(中元)」「慰労拝受(歳暮)」のように「①事前調査 ②会場外 ③会場内」の3回チェックできる区分と、シンプルに年に1回だけの区分(例:にをいがけデー)があり、どちらにするかは区分ごとに設定できます。3回チェックできる区分では、事前調査で×だった人は、会場外・会場内の欄で氏名が赤く表示されます。</li>
@@ -6357,14 +6358,16 @@ function renderGridView(container) {
             <p class="eyebrow">出欠管理システム</p>
           </div>
           <div class="grid-cat-heading">出欠入力：<strong>${escapeHtml(CATEGORY_LABEL[state.category] || '')}</strong><span class="grid-cat-hint">（区分は左のメニューで切り替えます）</span></div>
+          <div class="grid-title-btns">
+            <button class="btn-dark" id="export-excel-btn">Excelで書き出し</button>
+            <button class="btn-dark" id="grid-cleanup-btn" style="width:auto;display:inline-block;white-space:nowrap;">古いデータの整理</button>
+          </div>
         </div>
         <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
           <select id="fy-select">${fyOptions}</select>
           <button class="btn-light" id="add-fy-btn">＋年度追加</button>
           ${bulkActionsHtml}
           <button class="btn-light" id="add-member-btn">＋ メンバーを追加</button>
-          <button class="btn-dark" id="export-excel-btn">Excelで書き出し</button>
-          <button class="btn-dark" id="grid-cleanup-btn" style="width:auto;display:inline-block;white-space:nowrap;">古いデータの整理</button>
         </div>
       </div>
 
