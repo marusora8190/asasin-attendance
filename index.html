@@ -553,7 +553,7 @@ tr[data-row-member].drag-over-bottom { box-shadow: inset 0 -2px 0 0 var(--color-
 .summary-table .total-row { font-weight:400; }
 .report-page-number { text-align:center; font-size:10px; color:#666; margin-top:auto; padding-top:8px; }
 
-/* 神殿掃除報告書：画面では用紙（B5の印刷範囲）を方眼紙のように見せ、中身を手のマークで掴んで動かせる（2026/12/3〜）。
+/* 神殿掃除報告書・月例参拝報告書：画面では用紙（B5の印刷範囲）を方眼紙のように見せ、中身を手のマークで掴んで動かせる（2026/12/3〜）。
    方眼の線は画面だけで、印刷には出ない。 */
 @media screen {
   .report-page.report-page-movable {
@@ -4152,7 +4152,7 @@ function renderHelpView(container) {
           <li>「年度」「対象月」「部署名(表題)」を設定してから、「印刷 / PDFで保存」を押してください。</li>
           <li>「左：人数」で、氏名一覧を左右どちらに何名ずつ振り分けるか調整できます(「自動(半分ずつ)」で元に戻せます)。</li>
           <li>人数が多い月は、文字サイズはそのまま、行の余白だけ自動的に少し詰めて1枚に収まるよう調整されます。</li>
-          <li><strong>印刷の位置をずらす</strong>(2026年12月3日〜):画面では印刷される範囲(B5の用紙から周りの余白5mmを除いた所)が、方眼紙のような薄い線(5mmごと)の入った白い紙で表示されます。方眼の線は画面だけで、印刷には出ません。中身(表題から氏名の表まで)を手のマークで掴んで動かすと、印刷する位置を0.5mmずつずらせます。離すと自動で保存され、次に開いたときや別のパソコンでも同じ位置になります。「位置を元に戻す」で元の位置に戻せます。白い紙からはみ出した所は印刷されません。当番表の「配置をリセット」では、報告書の位置は戻りません。月例参拝報告書は今までどおりです。</li>
+          <li><strong>印刷の位置をずらす</strong>(2026年12月3日〜):画面では印刷される範囲(B5の用紙から周りの余白5mmを除いた所)が、方眼紙のような薄い線(5mmごと)の入った白い紙で表示されます。方眼の線は画面だけで、印刷には出ません。中身(表題から氏名の表まで)を手のマークで掴んで動かすと、印刷する位置を0.5mmずつずらせます。離すと自動で保存され、次に開いたときや別のパソコンでも同じ位置になります。「位置を元に戻す」で元の位置に戻せます。白い紙からはみ出した所は印刷されません。当番表の「配置をリセット」では、報告書の位置は戻りません。月例参拝報告書でも同じようにできます(位置は神殿掃除報告書と別々に保存されます)。</li>
         </ul>
       </section>
 
@@ -4173,6 +4173,7 @@ function renderHelpView(container) {
         <p>月例参拝の1ヶ月分の出欠を、提出用のB5用紙1枚のレイアウトで印刷するための画面です。「年度」「対象月」の選び方、人数の振り分け、印刷の仕方は神殿掃除報告書と同じです。</p>
         <ul>
           <li>月例参拝の報告書は、営繕課を除いた部署順(庶務係→現場第一班→…→空調衛生係)で、各部署の主任が一番上に来るように並び、「立場」欄の代わりに「部署」欄が表示されます。</li>
+          <li>方眼紙のような画面で、中身を手のマークで掴んで印刷の位置をずらせます(2026年12月3日〜。使い方は神殿掃除報告書と同じ。位置は別々に保存され、「位置を元に戻す」で戻せます)。</li>
         </ul>
       </section>
 
@@ -7118,14 +7119,15 @@ function splitIntoTwoColumns(membersWithNo, leftCountOverride) {
   return { left: membersWithNo.slice(0, half), right: membersWithNo.slice(half) };
 }
 
-// 神殿掃除報告書の中身を動かした量（mm）を入れておく名前。当番表の枠と同じ表（asagami_duty_positions）に入れる。
+// 神殿掃除報告書・月例参拝報告書の中身を動かした量（mm）を入れておく名前（別々に保存）。当番表の枠と同じ表（asagami_duty_positions）に入れる。
 const REPORT_MOVE_KEY = 'report-asagami-page';
+const REPORT_MOVE_KEY_GEPPAI = 'report-geppai-page';
 
 function renderReportView(container, category) {
   setPrintPageSize('size: 176mm 250mm; margin: 5mm;');
   const isGeppai = category === 'geppai';
-  // 神殿掃除報告書だけ、動かした位置を読み込んでから表示する
-  if (!isGeppai && !state._dutyPositionsLoaded) {
+  // 動かした位置を読み込んでから表示する
+  if (!state._dutyPositionsLoaded) {
     container.innerHTML = `<div class="loading">読み込み中…</div>`;
     sb.from(T_DUTY_POSITIONS).select('*').then(({ data }) => {
       state.dutyPositions = new Map((data ?? []).map((r) => [r.item_key, { x: Number(r.x), y: Number(r.y) }]));
@@ -7134,8 +7136,9 @@ function renderReportView(container, category) {
     });
     return;
   }
-  const movable = !isGeppai;
-  const movePos = movable ? (state.dutyPositions.get(REPORT_MOVE_KEY) ?? { x: 0, y: 0 }) : null;
+  const movable = true;
+  const moveKey = isGeppai ? REPORT_MOVE_KEY_GEPPAI : REPORT_MOVE_KEY;
+  const movePos = state.dutyPositions.get(moveKey) ?? { x: 0, y: 0 };
   const titleText = isGeppai ? '月例参拝出欠報告書' : '神殿掃除実施報告書';
   const monthField = isGeppai ? 'reportGeppaiMonth' : 'reportMonth';
   const orgField = isGeppai ? 'reportGeppaiOrgName' : 'reportOrgName';
@@ -7293,11 +7296,11 @@ function renderReportView(container, category) {
     renderView();
   });
   document.getElementById(`${idPrefix}-print-btn`).addEventListener('click', () => window.print());
-  if (movable) setupReportMove();
+  if (movable) setupReportMove(moveKey);
 }
 
-// 神殿掃除報告書：中身を掴んで動かす（0.5mmずつ。離したら自動で保存。保存できないときは当番表と同じく5秒ごとにもう一度）
-function setupReportMove() {
+// 神殿掃除報告書・月例参拝報告書：中身を掴んで動かす（0.5mmずつ。離したら自動で保存。保存できないときは当番表と同じく5秒ごとにもう一度）
+function setupReportMove(moveKey) {
   const box = document.getElementById('report-move');
   if (!box) return;
   const STEP_MM = 0.5;
@@ -7307,8 +7310,8 @@ function setupReportMove() {
     return { x: m ? parseFloat(m[1]) : 0, y: m ? parseFloat(m[2]) : 0 };
   };
   const savePos = (x, y) => {
-    state.dutyPositions.set(REPORT_MOVE_KEY, { x, y });
-    pendingPieceSaves.add(REPORT_MOVE_KEY);
+    state.dutyPositions.set(moveKey, { x, y });
+    pendingPieceSaves.add(moveKey);
     flushPieceSaves();
   };
   box.addEventListener('mousedown', (e) => {
@@ -7599,10 +7602,10 @@ const dayLabels = [state.rosterDay1, state.rosterDay2, state.rosterDay3];
   });
   document.getElementById('roster-reset-layout-btn').addEventListener('click', async () => {
     if (!confirm('班の位置ずらしをすべて元に戻します。よろしいですか？')) return;
-    // 神殿掃除報告書の位置（REPORT_MOVE_KEY）は同じ表に入っているので、消さずに残す
-    await sb.from(T_DUTY_POSITIONS).delete().neq('item_key', REPORT_MOVE_KEY);
-    const keepReport = state.dutyPositions.get(REPORT_MOVE_KEY);
-    state.dutyPositions = new Map(keepReport ? [[REPORT_MOVE_KEY, keepReport]] : []);
+    // 神殿掃除報告書・月例参拝報告書の位置は同じ表に入っているので、消さずに残す
+    const reportKeys = [REPORT_MOVE_KEY, REPORT_MOVE_KEY_GEPPAI];
+    await sb.from(T_DUTY_POSITIONS).delete().not('item_key', 'in', `(${reportKeys.join(',')})`);
+    state.dutyPositions = new Map([...state.dutyPositions].filter(([k]) => reportKeys.includes(k)));
     renderView();
   });
   document.getElementById('roster-print-btn').addEventListener('click', () => window.print());
@@ -7623,7 +7626,7 @@ let pieceRetryTimer = null;
 let pieceSaving = false;
 function setPieceSaveNote(failed) {
   const el = document.getElementById('piece-save-note');
-  const what = state.view === 'report' ? '報告書の位置' : '班の位置';
+  const what = (state.view === 'report' || state.view === 'report-geppai') ? '報告書の位置' : '班の位置';
   if (el) el.textContent = failed ? `※${what}を保存できませんでした（通信が切れているようです）。つながると自動でもう一度保存します。` : '';
 }
 async function flushPieceSaves() {
