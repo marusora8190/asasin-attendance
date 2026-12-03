@@ -123,11 +123,19 @@ nav.app-nav .tabs { display: flex; flex-direction: column; padding: 6px 0 4px; }
 nav.app-nav .nav-group { display: flex; flex-direction: column; padding: 4px 8px 6px; }
 nav.app-nav .nav-group + .nav-group { border-top: 1px solid var(--color-line); padding-top: 8px; }
 nav.app-nav .nav-group-title {
-  padding: 4px 12px 4px; font-size: 11px; font-weight: 600; letter-spacing: 0.08em; color: var(--color-ink-soft);
+  display: flex; align-items: center; justify-content: space-between; width: 100%;
+  padding: 8px 12px; margin: 0; background: none; border: none; border-radius: 8px; cursor: pointer;
+  font-size: 15px; font-weight: 700; letter-spacing: 0.04em; color: var(--color-navy); text-align: left;
 }
+nav.app-nav .nav-group-title:hover { background: var(--color-paper); }
+nav.app-nav .nav-group-title .nav-caret { font-size: 11px; color: var(--color-ink-soft); transition: transform .15s; }
+nav.app-nav .nav-group.collapsed .nav-caret { transform: rotate(-90deg); }
+nav.app-nav .nav-group-items { display: flex; flex-direction: column; padding-left: 8px; }
+nav.app-nav .nav-group.collapsed .nav-group-items { display: none; }
+nav.app-nav .nav-group.collapsed { padding-bottom: 4px; }
 nav.app-nav .tab {
   display: flex; align-items: center; gap: 8px;
-  padding: 8px 12px; margin: 1px 0; font-size: 14px; background: none; border: none; text-align: left;
+  padding: 7px 12px; margin: 1px 0; font-size: 14px; font-weight: 400; background: none; border: none; text-align: left;
   border-left: 3px solid transparent; border-radius: 0 8px 8px 0; color: var(--color-ink);
 }
 nav.app-nav .tab:hover { background: var(--color-paper); color: var(--color-navy); }
@@ -135,7 +143,6 @@ nav.app-nav .tab .tab-icon { width: 18px; text-align: center; font-size: 14px; f
 nav.app-nav .tab .tab-lock { margin-left: auto; font-size: 11px; opacity: 0.7; }
 .grid-cat-heading { margin: 4px 0 16px; padding: 8px 14px; border-left: 4px solid var(--color-navy); background: var(--color-panel); font-size: 15px; color: var(--color-navy); }
 .grid-cat-heading .grid-cat-hint { margin-left: 8px; font-size: 12px; color: var(--color-ink-soft); }
-nav.app-nav .nav-group-title span { margin-right: 4px; }
 nav.app-nav .tab.active { border-color: var(--color-navy); color: var(--color-navy); font-weight: 600; background: var(--color-paper); }
 nav.app-nav .sidebar-footer {
   padding: 16px 20px; display: flex; flex-direction: column; align-items: flex-start; gap: 8px;
@@ -985,6 +992,13 @@ async function renderMainShell() {
 
   renderNavTabs();
   document.getElementById('nav-tabs').addEventListener('click', async (ev) => {
+    const groupTitle = ev.target.closest('.nav-group-title');
+    if (groupTitle) {
+      const groupEl = groupTitle.closest('.nav-group');
+      const name = groupEl.dataset.group;
+      if (groupEl.classList.toggle('collapsed')) navOpenGroups.delete(name); else navOpenGroups.add(name);
+      return;
+    }
     const btn = ev.target.closest('.tab');
     if (!btn) return;
     // 「設　定」は、まだパスワードを入れていなければここで聞く（やめたら今の画面のまま）
@@ -1119,6 +1133,14 @@ function navCategoryShortLabel(label) {
   const m = String(label).match(/[（(]([^（）()]*)[）)]\s*$/);
   return m ? m[1] : label;
 }
+// 開いている大項目（このページを開いている間だけ覚える）
+const navOpenGroups = new Set();
+// メニューの項目（HTML）が、今開いている画面のものか
+function isNavItemHtmlActive(html) {
+  const get = (name) => { const m = html.match(new RegExp(`data-${name}="([^"]*)"`)); return m ? m[1] : null; };
+  const view = get('view'), cat = get('cat'), part = get('part');
+  return view === state.view && (!cat || cat === escapeHtml(state.category)) && (!part || part === state.masterPart);
+}
 function renderNavTabs() {
   const el = document.getElementById('nav-tabs');
   if (!el) return;
@@ -1148,7 +1170,11 @@ function renderNavTabs() {
       it.label, it.lock ? '<span class="tab-lock" id="settings-tab-lock"></span>' : ''));
     const all = [...attendance, ...others];
     if (!all.length) return '';
-    return `<div class="nav-group"><div class="nav-group-title">${g.title}</div>${all.join('')}</div>`;
+    // 大項目は普段たたんでおく。開いている画面の大項目と、見出しを押して開いた大項目だけ開く
+    const hasActive = all.some((h) => isNavItemHtmlActive(h));
+    const open = navOpenGroups.has(g.title) || hasActive;
+    if (hasActive) navOpenGroups.add(g.title);
+    return `<div class="nav-group${open ? '' : ' collapsed'}" data-group="${escapeHtml(g.title)}"><button type="button" class="nav-group-title">${g.title}<span class="nav-caret">▼</span></button><div class="nav-group-items">${all.join('')}</div></div>`;
   }).join('');
   refreshAdminMenu();
   updateNavActive();
@@ -4215,7 +4241,7 @@ function renderHelpView(container) {
       <section class="help-section">
         <h2>年度・ログインについて</h2>
         <ul>
-          <li>左のメニューは、大項目（神殿掃除・月例参拝・慰労拝受・にをいがけデー・名簿・共通の設定・資料・その他）に分かれています。神殿掃除などの大項目の中には、その区分だけの「出欠入力」と、関係する画面が並びます。すべての項目がいつも出ています。パスワードが必要なのは「設　定」(⑬)だけです(横に🔒が出ます)。一度入れると、そのタブ(画面)を閉じるまでパスワードなしで開けます。</li>
+          <li>左のメニューは、大項目（神殿掃除・月例参拝・慰労拝受・にをいがけデー・名簿・共通の設定・資料・その他）に分かれています。神殿掃除などの大項目の中には、その区分だけの「出欠入力」と、関係する画面が並びます。大項目の中は普段たたんであり、太字の大項目の名前を押すと開きます(もう一度押すとたたみます)。今開いている画面の大項目は開いたままです。パスワードが必要なのは「設　定」(⑬)だけです(横に🔒が出ます)。一度入れると、そのタブ(画面)を閉じるまでパスワードなしで開けます。</li>
           <li>左のメニューの一番上にある「« メニューを隠す」を押すと、メニューが細くたたまれて画面を広く使えます。たたんだ後は、左端の「»」を押すと元に戻ります。この状態は次に開いたときも覚えています。</li>
           <li>左下の「Update」ボタンを押すと、最新版を読み込み直します。<strong>押す前に開いていた画面(開いていた資料も含む)にそのまま戻ります。</strong>資料作成で入力中の内容も、読み込み直す前に保存されます。</li>
           <li>出欠データは年度ごとに分かれて保存されます。年度が変わっても、過去の年度のデータは消えず、「年度」のプルダウンでいつでも見返せます。</li>
@@ -4400,7 +4426,7 @@ function renderSettingsView(container) {
             <li>出欠の月の番号は、年度の始まりから数えます（4月＝1、10月＝7、3月＝12）。年ごとの区分では、1＝事前調査、2＝会場外、3＝会場内です。</li>
             <li>スマホの現場入力で保存すると、タップした人だけが出席（○）になり、ほかの人は空欄のままです（×にはしません）。「事前調査」だけは、タップしていない人を欠席（×）として保存します。</li>
             <li>データベース（Supabase）は、②③④⑤と同じ「スパーベース」プロジェクトを共用しています。</li>
-            <li>左のメニューは、大項目ごとに分けています（2026年12月3日〜）。神殿掃除＝出欠入力（朝の神殿掃除）・神殿掃除報告書・神殿掃除当番表・部署の編集・一覧・担当日の個別設定・主任の設定／月例参拝＝出欠入力・月例参拝報告書／慰労拝受＝出欠入力・慰労拝受記録／にをいがけデー＝出欠入力・にをいがけデー役割／名簿・共通の設定＝区分名簿・表示区分・立場の編集・一覧・メンバーの部署を変更・メンバーの立場を変更・古いデータの整理／資料＝資料作成・参考資料／その他＝使い方・設定。出欠入力は「表示区分」で出欠入力に表示する区分だけが、区分の名前で大項目に入ります（どれにも当たらない区分は「そのほかの出欠」）。パスワードが必要なのは設定だけです。</li>
+            <li>左のメニューは、大項目ごとに分けています（2026年12月3日〜）。神殿掃除＝出欠入力（朝の神殿掃除）・神殿掃除報告書・神殿掃除当番表・部署の編集・一覧・担当日の個別設定・主任の設定／月例参拝＝出欠入力・月例参拝報告書／慰労拝受＝出欠入力・慰労拝受記録／にをいがけデー＝出欠入力・にをいがけデー役割／名簿・共通の設定＝区分名簿・表示区分・立場の編集・一覧・メンバーの部署を変更・メンバーの立場を変更・古いデータの整理／資料＝資料作成・参考資料／その他＝使い方・設定。大項目の名前は太字で、中の項目は普段たたんであり、名前を押すと開きます（今開いている画面の大項目は開いたまま）。出欠入力は「表示区分」で出欠入力に表示する区分だけが、区分の名前で大項目に入ります（どれにも当たらない区分は「そのほかの出欠」）。パスワードが必要なのは設定だけです。</li>
             <li>「名簿・共通の設定」には、メンバーの部署と立場を、区分の名簿に関係なく全員分まとめて変えられる画面があります（「メンバーの部署を変更」「メンバーの立場を変更」。立場は2026年10月14日〜）。出欠入力の部署・立場の欄と同じ名簿を書き換えます。</li>
             <li>神殿掃除当番表の部署の枠は、マウスで動かすほか、クリックで選んで矢印キーで少しずつ動かせます（Shiftで大きく。2026年11月27日〜）。位置は asagami_duty_positions に保存します。</li>
             <li>「資料作成」の表は、手で入力する表で、出欠とはつながっていません。ただし「にをいがけデー参加表を自動で作る」を押すと、その時点の出欠（○の人。または区分名簿の全員）・区分名簿の並び順・「にをいがけデー役割」（総＝責任者、運＝マイクロ、神＝○、責＝☆）・日付から、新しい表を1つ作ります（2026年11月27日〜）。作った表には印（data.auto）が付いていて、開くたびに最新の内容で作り直して保存します（表の中を手で直した所は消え、列の幅と用紙の設定は残ります）。「複製」したコピーは印を外し、作り直さないふつうの表になります。</li>
