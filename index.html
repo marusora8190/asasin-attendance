@@ -148,6 +148,12 @@ nav.app-nav .sidebar-footer {
   padding: 16px 20px; display: flex; flex-direction: column; align-items: flex-start; gap: 8px;
   border-top: 1px solid var(--color-line); margin-top: 8px;
 }
+.app-shell { position: relative; }
+/* 「Update」ボタン：画面の右上（2026/12/3〜。元は左のメニューの下） */
+.top-update-bar {
+  position: absolute; top: 8px; right: 16px; z-index: 5;
+  display: flex; align-items: center; gap: 8px; flex-direction: row-reverse;
+}
 nav.app-nav .logout { font-size: 12px; color: var(--color-ink-soft); text-decoration: underline; background: none; border: none; }
 .btn-update {
   background: #c0392b; color: white; border: none; border-radius: 8px;
@@ -978,12 +984,12 @@ async function renderMainShell() {
         <button class="nav-toggle-btn" id="nav-toggle-btn" type="button"></button>
         <div class="inner">
           <div class="tabs" id="nav-tabs"></div>
-          <div class="sidebar-footer" id="sidebar-footer">
-            ${renderUpdateButtonHtml()}
-          </div>
         </div>
       </nav>
       <div id="view-container"><div class="loading">読み込み中…</div></div>
+      <div class="top-update-bar no-print" id="sidebar-footer">
+        ${renderUpdateButtonHtml()}
+      </div>
     </div>
   `;
 
@@ -4243,7 +4249,7 @@ function renderHelpView(container) {
         <ul>
           <li>左のメニューは、大項目（神殿掃除・月例参拝・慰労拝受・にをいがけデー・名簿・共通の設定・資料・その他）に分かれています。神殿掃除などの大項目の中には、その区分だけの「出欠入力」と、関係する画面が並びます。大項目の中は普段たたんであり、太字の大項目の名前を押すと開きます(もう一度押すとたたみます)。今開いている画面の大項目は開いたままです。パスワードが必要なのは「設　定」(⑬)だけです(横に🔒が出ます)。一度入れると、そのタブ(画面)を閉じるまでパスワードなしで開けます。</li>
           <li>左のメニューの一番上にある「« メニューを隠す」を押すと、メニューが細くたたまれて画面を広く使えます。たたんだ後は、左端の「»」を押すと元に戻ります。この状態は次に開いたときも覚えています。</li>
-          <li>左下の「Update」ボタンを押すと、最新版を読み込み直します。<strong>押す前に開いていた画面(開いていた資料も含む)にそのまま戻ります。</strong>資料作成で入力中の内容も、読み込み直す前に保存されます。</li>
+          <li>画面の右上の「Update」ボタンを押すと、最新版を読み込み直します。<strong>押す前に開いていた画面(開いていた資料も含む)にそのまま戻ります。</strong>資料作成で入力中の内容も、読み込み直す前に保存されます。</li>
           <li>出欠データは年度ごとに分かれて保存されます。年度が変わっても、過去の年度のデータは消えず、「年度」のプルダウンでいつでも見返せます。</li>
           <li>退職者を出欠入力画面で「×」で外しても、記録は削除されず、年度データにそのまま残ります。区分ごとに名簿から外すだけの場合は「区分名簿」タブを使ってください。</li>
           <li>アプリを開くには⑥専用のパスワードでのログインが必要です（端末ごとに1回。ログイン状態は端末に保存されます）。</li>
@@ -4406,7 +4412,7 @@ function renderSettingsView(container) {
         <summary>🆘 困ったときは${hint}</summary>
         <div class="settings-body">
           <ul>
-            <li>画面が真っ白・古い表示のまま：まずシークレットウィンドウで開いてみる。左のメニューの下の赤い「Update」でも最新にできます。</li>
+            <li>画面が真っ白・古い表示のまま：まずシークレットウィンドウで開いてみる。画面の右上の赤い「Update」でも最新にできます。</li>
             <li>パスワード画面が出る・出欠が表示されない：その端末でログインしていないか、ログインが切れています。パスワードを入れてください。</li>
             <li><strong>パスワード画面が出ないのに、出欠や名簿が空っぽ</strong>：ログイン画面の無い古いファイルで上書きされた可能性が高いです。Claudeに「⑥のログイン画面が残っているか確認して」と頼んでください。</li>
             <li>メニューが見えない：左端の「»」を押してください。</li>
