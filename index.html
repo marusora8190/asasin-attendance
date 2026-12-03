@@ -567,6 +567,11 @@ tr[data-row-member].drag-over-bottom { box-shadow: inset 0 -2px 0 0 var(--color-
 }
 .roster-doc h1 { font-family:'Zen Kaku Gothic New','Hiragino Sans','Noto Sans JP',sans-serif; font-weight:500; font-size:16px; margin:0 0 20px; color: var(--color-ink); }
 
+/* 表題の右横に「○月を表示する」「配置をリセット」（画面だけ。印刷には出ない。2026/12/3〜） */
+.roster-title-row { display:flex; align-items:center; flex-wrap:wrap; gap:8px 24px; margin:0 0 20px; }
+.roster-title-row h1 { margin:0 !important; }
+.roster-title-ctrls { display:flex; align-items:center; gap:12px; }
+.roster-show-month-label { display:flex; align-items:center; gap:6px; white-space:nowrap; font-size:14px; color: var(--color-ink-soft); cursor:pointer; }
 .duty-days-row { display:flex; gap:16px; align-items:flex-start; }
 .duty-day-block { flex: 0 1 auto; min-width:77mm; }
 .duty-day-header {
@@ -7457,15 +7462,7 @@ const dayLabels = [state.rosterDay1, state.rosterDay2, state.rosterDay3];
         <div class="field"><label>1日目</label><input type="text" id="roster-day1" class="roster-day-input" value="${escapeHtml(state.rosterDay1)}" placeholder="8/21" /></div>
         <div class="field"><label>2日目</label><input type="text" id="roster-day2" class="roster-day-input" value="${escapeHtml(state.rosterDay2)}" placeholder="8/22" /></div>
         <div class="field"><label>3日目</label><input type="text" id="roster-day3" class="roster-day-input" value="${escapeHtml(state.rosterDay3)}" placeholder="8/23" /></div>
-        <div class="field">
-          <label>表題</label>
-          <label style="display:flex;align-items:center;gap:6px;height:38px;white-space:nowrap;font-size:14px;">
-            <input type="checkbox" id="roster-show-month" ${state.rosterShowMonth ? 'checked' : ''} />
-            「○月」を表示する
-          </label>
-        </div>
-        <div class="field"><label>&nbsp;</label><button class="btn-light" id="roster-reset-layout-btn">配置をリセット</button></div>
-        <div style="margin-left:auto;display:flex;align-items:center;gap:8px;">
+        <div style="display:flex;align-items:center;gap:8px;margin-left:8px;">
           <span class="roster-print-note">用紙はB5横、余白は最小で印刷してください</span>
           <button class="btn-dark" id="roster-print-btn">印刷 / PDFで保存</button>
         </div>
@@ -7475,7 +7472,16 @@ const dayLabels = [state.rosterDay1, state.rosterDay2, state.rosterDay3];
         班の枠をクリックすると青い枠で囲まれ、キーボードの矢印キー(↑↓←→)で少しずつ動かせます(Shiftを押しながらだと大きく動きます)。枠の外をクリックするか、Escキーで選ぶのをやめます。<span id="piece-save-note" style="color:var(--color-absent);font-weight:700;"></span>
       </p>
       <div class="roster-doc">
-        <h1 id="roster-title-display">${escapeHtml(state.rosterOrgName)}　朝の神殿掃除出欠表　${escapeHtml(dateSummary)}</h1>
+        <div class="roster-title-row">
+          <h1 id="roster-title-display">${escapeHtml(state.rosterOrgName)}　朝の神殿掃除出欠表　${escapeHtml(dateSummary)}</h1>
+          <div class="roster-title-ctrls no-print">
+            <label class="roster-show-month-label">
+              <input type="checkbox" id="roster-show-month" ${state.rosterShowMonth ? 'checked' : ''} />
+              「○月」を表示する
+            </label>
+            <button class="btn-light" id="roster-reset-layout-btn">配置をリセット</button>
+          </div>
+        </div>
         <div class="duty-days-row">${dayBlocksHtml}</div>
         ${noneHtml}
       </div>
