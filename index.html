@@ -6357,7 +6357,7 @@ function renderGridView(container) {
             <h1 class="font-display" id="grid-title-h1">営繕課出欠記録</h1>
             <p class="eyebrow">出欠管理システム</p>
           </div>
-          <div class="grid-cat-heading">出欠入力：<strong>${escapeHtml(CATEGORY_LABEL[state.category] || '')}</strong><span class="grid-cat-hint">（区分は左のメニューで切り替えます）</span></div>
+          <div class="grid-cat-heading"><strong>${escapeHtml(CATEGORY_LABEL[state.category] || '')}</strong><span class="grid-cat-hint">（区分は左のメニューで切り替えます）</span></div>
           <div class="grid-title-btns">
             <button class="btn-dark" id="export-excel-btn">Excelで書き出し</button>
             <button class="btn-dark" id="grid-cleanup-btn" style="width:auto;display:inline-block;white-space:nowrap;">古いデータの整理</button>
