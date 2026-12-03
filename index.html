@@ -568,6 +568,19 @@ tr[data-row-member].drag-over-bottom { box-shadow: inset 0 -2px 0 0 var(--color-
   .report-preview.report-preview-movable { align-items: flex-start; overflow-x: auto; }
   .report-preview.report-preview-movable .report-page { margin: 0 auto; }
 }
+/* 報告書の上の入力欄とボタンを1行に収める（2026/12/3〜） */
+.toolbar.report-toolbar { gap: 8px; }
+.report-toolbar .field { flex: 0 0 auto; }
+.report-toolbar .report-org-field { flex: 1 1 100px; min-width: 100px; }
+.report-toolbar .report-org-field input { min-width: 0; }
+.report-toolbar .report-count-field { width: 58px; }
+.report-toolbar select, .report-toolbar input[type=text] { padding: 8px 8px; }
+.report-toolbar input[type=number] {
+  border: 1px solid var(--color-line); background: white; border-radius: 8px;
+  padding: 8px 4px 8px 8px; font-size: 14px; height: 38px; box-sizing: border-box;
+}
+.report-toolbar input[type=text] { box-sizing: border-box; height: 38px; }
+.report-toolbar .btn-light, .report-toolbar .btn-dark { padding: 8px 10px; white-space: nowrap; }
 .report-move { cursor: grab; }
 .report-move.dragging-report { cursor: grabbing; }
 
@@ -7246,15 +7259,15 @@ function renderReportView(container, category) {
 
   container.innerHTML = `
     <div class="report-outer" style="padding:32px 16px;">
-      <div class="toolbar no-print" style="max-width:1180px;margin:0 auto;">
+      <div class="toolbar report-toolbar no-print" style="max-width:1180px;margin:0 auto;">
         <div class="field"><label>年度</label><select id="${idPrefix}-fy">${fyOptions}</select></div>
         <div class="field"><label>対象月</label><select id="${idPrefix}-month">${monthOptions}</select></div>
-        <div class="field" style="flex:1;min-width:160px;"><label>部署名（表題）</label><input type="text" id="${idPrefix}-org" value="${escapeHtml(state[orgField])}" style="width:100%;" /></div>
-        <div class="field" style="min-width:70px;">
+        <div class="field report-org-field"><label>部署名（表題）</label><input type="text" id="${idPrefix}-org" value="${escapeHtml(state[orgField])}" style="width:100%;" /></div>
+        <div class="field report-count-field">
           <label>左：人数</label>
           <input type="number" id="${idPrefix}-left-count" min="0" max="${membersForDisplay.length}" value="${left.length}" style="width:100%;" />
         </div>
-        <div class="field" style="min-width:70px;">
+        <div class="field report-count-field">
           <label>右：人数</label>
           <input type="text" id="${idPrefix}-right-count" value="${right.length}名" readonly style="width:100%;background:#f1efe8;" />
         </div>
