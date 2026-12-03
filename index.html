@@ -107,7 +107,7 @@ select {
 /* ---- ナビゲーション（サイドバー） ---- */
 nav.app-nav {
   border-right: 1px solid var(--color-line); background: var(--color-panel);
-  width: 200px; flex-shrink: 0; display: flex; flex-direction: column; justify-content: space-between;
+  width: 220px; flex-shrink: 0; display: flex; flex-direction: column; justify-content: space-between;
 }
 nav.app-nav .inner { display: flex; flex-direction: column; height: 100%; }
 nav.app-nav .nav-toggle-btn {
@@ -133,6 +133,9 @@ nav.app-nav .tab {
 nav.app-nav .tab:hover { background: var(--color-paper); color: var(--color-navy); }
 nav.app-nav .tab .tab-icon { width: 18px; text-align: center; font-size: 14px; flex-shrink: 0; }
 nav.app-nav .tab .tab-lock { margin-left: auto; font-size: 11px; opacity: 0.7; }
+.grid-cat-heading { margin: 4px 0 16px; padding: 8px 14px; border-left: 4px solid var(--color-navy); background: var(--color-panel); font-size: 15px; color: var(--color-navy); }
+.grid-cat-heading .grid-cat-hint { margin-left: 8px; font-size: 12px; color: var(--color-ink-soft); }
+nav.app-nav .nav-group-title span { margin-right: 4px; }
 nav.app-nav .tab.active { border-color: var(--color-navy); color: var(--color-navy); font-weight: 600; background: var(--color-paper); }
 nav.app-nav .sidebar-footer {
   padding: 16px 20px; display: flex; flex-direction: column; align-items: flex-start; gap: 8px;
@@ -712,6 +715,7 @@ const state = {
   rosterDay3: '23日',
   rosterShowMonth: true,
   dutyPositions: new Map(), // item_key -> {x, y}（mm単位、朝の神殿掃除当番表用）
+  masterPart: 'department', // 左のメニューから開いた、元のマスター画面の中の設定
   masterOpen: { department: false, position: false, dutyDay: false, leader: false, memberDept: false, memberPos: false },
   gridCleanupOpen: false, // 出欠入力の上部の「古いデータの整理」を開いているか
   archiveFiscalYears: [], // 保管済み年度の一覧（asagami_fiscal_years からarchived=trueのもの）
@@ -966,36 +970,7 @@ async function renderMainShell() {
       <nav class="app-nav no-print">
         <button class="nav-toggle-btn" id="nav-toggle-btn" type="button"></button>
         <div class="inner">
-          <div class="tabs">
-            <div class="nav-group">
-              <div class="nav-group-title">出　欠</div>
-              <button class="tab" data-view="grid"><span class="tab-icon">✅</span>出欠入力</button>
-            </div>
-            <div class="nav-group">
-              <div class="nav-group-title">報告書・当番表</div>
-              <button class="tab" data-view="report"><span class="tab-icon">📝</span>神殿掃除報告書</button>
-              <button class="tab" data-view="roster"><span class="tab-icon">🗓</span>神殿掃除当番表</button>
-              <button class="tab" data-view="report-geppai"><span class="tab-icon">📝</span>月例参拝報告書</button>
-            </div>
-            <div class="nav-group">
-              <div class="nav-group-title">名簿・区分</div>
-              <button class="tab" data-view="master"><span class="tab-icon">👥</span>マスター</button>
-              <button class="tab" data-view="categories-page"><span class="tab-icon">🏷</span>表示区分</button>
-              <button class="tab" data-view="category-members-page"><span class="tab-icon">📋</span>区分名簿</button>
-              <button class="tab" data-view="nioigake-roles-page"><span class="tab-icon">🎌</span>にをいがけデー役割</button>
-            </div>
-            <div class="nav-group">
-              <div class="nav-group-title">資料・記録</div>
-              <button class="tab" data-view="docs"><span class="tab-icon">📄</span>資料作成</button>
-              <button class="tab" data-view="references"><span class="tab-icon">📚</span>参考資料</button>
-              <button class="tab" data-view="ceremony-times-page"><span class="tab-icon">⏱</span>慰労拝受記録</button>
-            </div>
-            <div class="nav-group">
-              <div class="nav-group-title">そ の 他</div>
-              <button class="tab" data-view="help"><span class="tab-icon">❓</span>使い方</button>
-              <button class="tab" data-view="settings" id="settings-tab"><span class="tab-icon">⚙️</span>設　定<span class="tab-lock" id="settings-tab-lock"></span></button>
-            </div>
-          </div>
+          <div class="tabs" id="nav-tabs"></div>
           <div class="sidebar-footer" id="sidebar-footer">
             ${renderUpdateButtonHtml()}
           </div>
@@ -1008,18 +983,21 @@ async function renderMainShell() {
   setupSidebarToggle();
   setupAdminMenu();
 
-  document.querySelectorAll('.tab').forEach((btn) => {
-    btn.addEventListener('click', async () => {
-      // 「設　定」は、まだパスワードを入れていなければここで聞く（やめたら今の画面のまま）
-      if (ADMIN_MENU_VIEWS.has(btn.dataset.view) && !isAdminMenuUnlocked()) {
-        if (!(await openAdminMenu())) return;
-      }
-      // ほかの端末（スマホの現場入力など）で入力された内容も反映されるよう、年ごとの出欠は開くたびに読み直す
-      state.yearlyAttendanceLoadedCategory = null;
-      state.view = btn.dataset.view;
-      updateNavActive();
-      renderView();
-    });
+  renderNavTabs();
+  document.getElementById('nav-tabs').addEventListener('click', async (ev) => {
+    const btn = ev.target.closest('.tab');
+    if (!btn) return;
+    // 「設　定」は、まだパスワードを入れていなければここで聞く（やめたら今の画面のまま）
+    if (ADMIN_MENU_VIEWS.has(btn.dataset.view) && !isAdminMenuUnlocked()) {
+      if (!(await openAdminMenu())) return;
+    }
+    // ほかの端末（スマホの現場入力など）で入力された内容も反映されるよう、年ごとの出欠は開くたびに読み直す
+    state.yearlyAttendanceLoadedCategory = null;
+    state.view = btn.dataset.view;
+    if (btn.dataset.cat) state.category = btn.dataset.cat;
+    if (btn.dataset.part) state.masterPart = btn.dataset.part;
+    updateNavActive();
+    renderView();
   });
 
   attachUpdateButtonHandler();
@@ -1038,6 +1016,8 @@ function saveViewStateBeforeUpdate() {
   try {
     sessionStorage.setItem(RESTORE_VIEW_KEY, JSON.stringify({
       view: state.view,
+      category: state.category,
+      masterPart: state.masterPart,
       fieldCategory: state.fieldCategory,
       fieldDeptFilter: state.fieldDeptFilter,
       fieldMonth: state.fieldMonth,
@@ -1056,7 +1036,7 @@ function restoreViewStateAfterUpdate() {
     sessionStorage.removeItem(RESTORE_VIEW_KEY);
   } catch (e) { saved = null; }
   if (!saved) return;
-  for (const k of ['view', 'fieldCategory', 'fieldDeptFilter', 'fieldMonth', 'fieldCheckpoint', 'fieldDutyDayFilter', 'docId']) {
+  for (const k of ['view', 'category', 'masterPart', 'fieldCategory', 'fieldDeptFilter', 'fieldMonth', 'fieldCheckpoint', 'fieldDutyDayFilter', 'docId']) {
     if (saved[k] !== undefined && saved[k] !== null) state[k] = saved[k];
   }
 }
@@ -1087,9 +1067,91 @@ function attachUpdateButtonHandler() {
 }
 
 function updateNavActive() {
-  document.querySelectorAll('.tab').forEach((btn) => {
-    btn.classList.toggle('active', btn.dataset.view === state.view);
+  document.querySelectorAll('#nav-tabs .tab').forEach((btn) => {
+    btn.classList.toggle('active',
+      btn.dataset.view === state.view
+      && (!btn.dataset.cat || btn.dataset.cat === state.category)
+      && (!btn.dataset.part || btn.dataset.part === state.masterPart));
   });
+}
+
+// ==================== 左のメニュー（大項目ごとに、出欠入力と関係する画面を並べる） ====================
+// 出欠入力は「表示区分」で「出欠入力に表示」がオンの区分だけ。区分の名前で大項目に振り分け、
+// どれにも当てはまらない区分は「そのほかの出欠」にまとめる（表示区分で区分を足しても出るように）。
+// part は、元の「マスター」画面の中の各設定（1つずつ別の画面として開く）。
+const NAV_GROUPS = [
+  { title: '神殿掃除', match: (label) => label.includes('神殿掃除'), items: [
+    { view: 'report', label: '神殿掃除報告書' },
+    { view: 'roster', label: '神殿掃除当番表' },
+    { view: 'master-part', part: 'department', label: '部署の編集・一覧' },
+    { view: 'master-part', part: 'dutyDay', label: '担当日の個別設定' },
+    { view: 'master-part', part: 'leader', label: '主任の設定' },
+  ] },
+  { title: '月例参拝', match: (label) => label.includes('月例'), items: [
+    { view: 'report-geppai', label: '月例参拝報告書' },
+  ] },
+  { title: '慰労拝受', match: (label) => label.includes('慰労'), items: [
+    { view: 'ceremony-times-page', label: '慰労拝受記録' },
+  ] },
+  { title: 'にをいがけデー', match: (label) => label.includes('にをいがけ'), items: [
+    { view: 'nioigake-roles-page', label: 'にをいがけデー役割' },
+  ] },
+  { title: 'そのほかの出欠', match: null, items: [] },
+  { title: '名簿・共通の設定', items: [
+    { view: 'category-members-page', label: '区分名簿' },
+    { view: 'categories-page', label: '表示区分' },
+    { view: 'master-part', part: 'position', label: '立場の編集・一覧' },
+    { view: 'master-part', part: 'memberDept', label: 'メンバーの部署を変更' },
+    { view: 'master-part', part: 'memberPos', label: 'メンバーの立場を変更' },
+    { view: 'master-part', part: 'cleanup', label: '古いデータの整理' },
+  ] },
+  { title: '資　料', items: [
+    { view: 'docs', label: '資料作成' },
+    { view: 'references', label: '参考資料' },
+  ] },
+  { title: 'そ の 他', items: [
+    { view: 'help', label: '使い方' },
+    { view: 'settings', label: '設　定', lock: true },
+  ] },
+];
+// 区分の名前の最後の（ ）の中（例：慰労拝受（歳暮）→ 歳暮）。無ければ名前そのまま
+function navCategoryShortLabel(label) {
+  const m = String(label).match(/[（(]([^（）()]*)[）)]\s*$/);
+  return m ? m[1] : label;
+}
+function renderNavTabs() {
+  const el = document.getElementById('nav-tabs');
+  if (!el) return;
+  const cats = (typeof GRID_VISIBLE_CATEGORIES !== 'undefined' ? GRID_VISIBLE_CATEGORIES : []);
+  const used = new Set();
+  const catsOf = (g) => {
+    if (g.match === undefined) return [];
+    const list = g.match
+      ? cats.filter((c) => !used.has(c) && g.match(CATEGORY_LABEL[c] || ''))
+      : cats.filter((c) => !used.has(c));
+    list.forEach((c) => used.add(c));
+    return list;
+  };
+  // 「そのほかの出欠」は最後に余りを集めるので、先に名前で振り分ける
+  const groupCats = new Map();
+  NAV_GROUPS.forEach((g) => { if (g.match) groupCats.set(g, catsOf(g)); });
+  NAV_GROUPS.forEach((g) => { if (g.match === null) groupCats.set(g, catsOf(g)); });
+  const btn = (attrs, label, extra = '') =>
+    `<button class="tab" type="button" ${attrs}><span class="tab-label">${label}</span>${extra}</button>`;
+  el.innerHTML = NAV_GROUPS.map((g) => {
+    const gc = groupCats.get(g) || [];
+    const attendance = gc.map((c) => btn(
+      `data-view="grid" data-cat="${escapeHtml(c)}"`,
+      gc.length > 1 ? `出欠入力（${escapeHtml(navCategoryShortLabel(CATEGORY_LABEL[c] || c))}）` : '出欠入力'));
+    const others = g.items.map((it) => btn(
+      `data-view="${it.view}"${it.part ? ` data-part="${it.part}"` : ''}${it.lock ? ' id="settings-tab"' : ''}`,
+      it.label, it.lock ? '<span class="tab-lock" id="settings-tab-lock"></span>' : ''));
+    const all = [...attendance, ...others];
+    if (!all.length) return '';
+    return `<div class="nav-group"><div class="nav-group-title">${g.title}</div>${all.join('')}</div>`;
+  }).join('');
+  refreshAdminMenu();
+  updateNavActive();
 }
 
 // 「出欠記録」の見出しを右クリックしたときの隠しメニュー（現場入力への入口）
@@ -1140,6 +1202,7 @@ function renderView() {
   else if (state.view === 'report-geppai') renderReportView(container, 'geppai');
   else if (state.view === 'roster') renderRosterView(container);
   else if (state.view === 'master') renderMasterView(container);
+  else if (state.view === 'master-part') renderMasterPartView(container);
   else if (state.view === 'ceremony-times-page') renderCeremonyTimesPageView(container);
   else if (state.view === 'category-members-page') renderCategoryMembersPageView(container);
   else if (state.view === 'nioigake-roles-page') renderNioigakeRolesPageView(container);
@@ -3827,6 +3890,7 @@ function applyCategoriesFromState() {
   // それ以外の区分が選ばれたままなら先頭の表示区分に切り替える
   // （プルダウンの見た目と実際の区分がずれて、月・当番日の欄が残るのを防ぐ）
   if (!FIELD_VISIBLE_CATEGORIES.includes(state.fieldCategory)) state.fieldCategory = FIELD_VISIBLE_CATEGORIES[0] ?? ALL_CATEGORIES[0] ?? state.fieldCategory;
+  renderNavTabs();
 }
 
 // 指定区分の名簿（有効なメンバーのみ、区分ごとの並び順）を返す
@@ -3975,8 +4039,8 @@ function renderHelpView(container) {
         <h2>① 出欠入力</h2>
         <p>メンバーごとに、区分ごとの出欠(○×)を入力する画面です。</p>
         <ul>
-          <li>「Excelで書き出し」の右横の<strong>「古いデータの整理」</strong>を押すと、マスター管理と同じ「古いデータの整理」の画面が画面の上部に開きます(もう一度押すと閉じます)。使い方はマスター管理の説明と同じです。</li>
-          <li>上部のタブ(朝の神殿掃除・月例参拝・慰労拝受(中元)・慰労拝受(歳暮)など)で、入力する区分を切り替えます。区分の種類は「表示区分」タブで追加・変更でき、出欠入力画面に表示するかどうかも区分ごとに選べます。</li>
+          <li>「Excelで書き出し」の右横の<strong>「古いデータの整理」</strong>を押すと、左のメニューの「古いデータの整理」と同じ画面が画面の上部に開きます(もう一度押すと閉じます)。使い方は⑥の説明と同じです。</li>
+          <li>入力する区分は、左のメニューの大項目(神殿掃除・月例参拝・慰労拝受・にをいがけデーなど)の中の「出欠入力」で切り替えます。表の上に、今の区分の名前が出ます。区分の種類は「表示区分」タブで追加・変更でき、出欠入力画面に表示するかどうかも区分ごとに選べます。</li>
           <li>「朝の神殿掃除」「月例参拝」など月ごとの区分は、各月のマスをクリックすると空欄→○→×→空欄の順に切り替わります。</li>
           <li>「年ごと」に設定された区分は、月の代わりに「立教○○○年」の列が並びます。「慰労拝受(中元)」「慰労拝受(歳暮)」のように「①事前調査 ②会場外 ③会場内」の3回チェックできる区分と、シンプルに年に1回だけの区分(例:にをいがけデー)があり、どちらにするかは区分ごとに設定できます。3回チェックできる区分では、事前調査で×だった人は、会場外・会場内の欄で氏名が赤く表示されます。</li>
           <li>「会場外」「会場内」の列には、その回・その年の共通の時刻を1つだけ入力できます(名前ごとではありません)。「0812」のように入力すると自動で「8:12」に変換されます。</li>
@@ -3998,7 +4062,7 @@ function renderHelpView(container) {
           <li>URLの末尾に <code>?field=1</code> を付けて開くと、他の画面を含まないスマホ専用の表示になります。ホーム画面に追加しておくと便利です。</li>
           <li>上部のプルダウン(リスト)で区分を切り替えます。リストに出る区分は「表示区分」タブで「スマホのリストに表示」にチェックが入っているものだけです。</li>
           <li>「年」は立教○○○年の表記で、<strong>まだ作られていない先の年度を選んでも自動的にその年度が作成されます</strong>(常に最新から2年先まで選べます)。3回チェックできる年ごとの区分では、「月」の代わりに「事前調査」「会場外」「会場内」から選びます(年1回だけの区分では、この選択自体が出ません)。</li>
-          <li>「朝の神殿掃除」を選んでいるときは、「年」「月」の横に「21日」「22日」「23日」(表示名はマスターの当番表画面で変更可)のプルダウンが出ます。選ぶと、その日が当番の人だけに絞り込まれます。班タブの「日全体」はその日の当番の人だけ、「課全体」は日にちに関わらず全員を、それぞれ部署順・主任優先で表示します。</li>
+          <li>「朝の神殿掃除」を選んでいるときは、「年」「月」の横に「21日」「22日」「23日」(表示名は当番表画面で変更可)のプルダウンが出ます。選ぶと、その日が当番の人だけに絞り込まれます。班タブの「日全体」はその日の当番の人だけ、「課全体」は日にちに関わらず全員を、それぞれ部署順・主任優先で表示します。</li>
           <li>にをいがけデーを選んでいるときは、「日全体」「課全体」で<strong>「総」(その日全体の責任者)の人が一番先頭</strong>に表示されます。</li>
           <li>「事前調査」で×だった人は、「会場外」「会場内」を確認するとき、名前が赤く表示されて見分けられます。</li>
           <li>名前をタップすると枠が塗りつぶされて「出席」になります。もう一度タップすると取り消せます。「この内容で保存」を押すと、<strong>タップした人だけが出席(○)として保存</strong>され、タップしていない人は空欄のままです(×にはなりません。ただし「事前調査」だけは、タップしていない人が欠席(×)として保存されます)。保存した内容はPCの出欠入力にもそのまま反映されます(画面に表示されている人だけが対象です)。名前の右側には「組責」「神責」「神名」「運転」のバッジが、該当する人にだけ表示されます。</li>
@@ -4025,7 +4089,7 @@ function renderHelpView(container) {
           <li>「『○月』を表示する」のチェックを外すと、表題から月の表示だけを消せます。</li>
           <li>各部署の枠は、クリックしたまま掴んで少しずらして配置を調整できます(自動保存されます)。「配置をリセット」で元の並びに戻せます。</li>
           <li><strong>矢印キーで微調整</strong>:部署の枠をクリックすると青い枠で囲まれます。そのままキーボードの矢印キー(↑↓←→)を押すと、少しずつ(約0.6mm)動きます。Shiftキーを押しながらだと大きく(約5mm)動きます。押し終わって少しすると自動で保存されます。通信が切れて保存できなかったときは、画面の説明の行に赤い文字でお知らせが出て、つながると自動でもう一度保存します(お知らせも消えます)。枠の外をクリックするか、Escキーを押すと選ぶのをやめます(青い枠は印刷されません)。</li>
-          <li>担当日を個別に変えたい人は、「マスター」タブの「担当日の個別設定」で設定します。</li>
+          <li>担当日を個別に変えたい人は、左のメニューの「神殿掃除」の中の「担当日の個別設定」で設定します。</li>
         </ul>
       </section>
 
@@ -4038,8 +4102,8 @@ function renderHelpView(container) {
       </section>
 
       <section class="help-section">
-        <h2>⑥ マスター</h2>
-        <p>部署・立場など、システム全体で使う基本情報を管理する画面です。</p>
+        <h2>⑥ 部署・立場などの設定（元のマスター）</h2>
+        <p>部署・立場など、システム全体で使う基本情報を管理する画面です。2026年12月3日から、1つずつ左のメニューに出しています（部署の編集・一覧／担当日の個別設定／主任の設定は「神殿掃除」の中、ほかは「名簿・共通の設定」の中）。</p>
         <ul>
           <li><strong>部署を編集</strong>：部署名の追加・変更・削除と、部署ごとの既定の当番日(1〜3日目)を設定します。</li>
           <li><strong>立場を編集</strong>：立場(役職)名の一覧を管理します。</li>
@@ -4151,7 +4215,7 @@ function renderHelpView(container) {
       <section class="help-section">
         <h2>年度・ログインについて</h2>
         <ul>
-          <li>左のメニューは「出欠」「報告書・当番表」「名簿・区分」「資料・記録」「その他」のまとまりに分かれていて、すべての項目がいつも出ています。パスワードが必要なのは「設　定」(⑬)だけです(横に🔒が出ます)。一度入れると、そのタブ(画面)を閉じるまでパスワードなしで開けます。</li>
+          <li>左のメニューは、大項目（神殿掃除・月例参拝・慰労拝受・にをいがけデー・名簿・共通の設定・資料・その他）に分かれています。神殿掃除などの大項目の中には、その区分だけの「出欠入力」と、関係する画面が並びます。すべての項目がいつも出ています。パスワードが必要なのは「設　定」(⑬)だけです(横に🔒が出ます)。一度入れると、そのタブ(画面)を閉じるまでパスワードなしで開けます。</li>
           <li>左のメニューの一番上にある「« メニューを隠す」を押すと、メニューが細くたたまれて画面を広く使えます。たたんだ後は、左端の「»」を押すと元に戻ります。この状態は次に開いたときも覚えています。</li>
           <li>左下の「Update」ボタンを押すと、最新版を読み込み直します。<strong>押す前に開いていた画面(開いていた資料も含む)にそのまま戻ります。</strong>資料作成で入力中の内容も、読み込み直す前に保存されます。</li>
           <li>出欠データは年度ごとに分かれて保存されます。年度が変わっても、過去の年度のデータは消えず、「年度」のプルダウンでいつでも見返せます。</li>
@@ -4270,7 +4334,7 @@ function renderSettingsView(container) {
         <summary>🗑 古いデータの整理${hint}</summary>
         <div class="settings-body">
           <ul>
-            <li>場所：「出欠入力」の「Excelで書き出し」の右横と、「マスター」画面にある「古いデータの整理」ボタン（どちらも同じ動きです）。</li>
+            <li>場所：「出欠入力」の「Excelで書き出し」の右横のボタンと、左のメニューの「名簿・共通の設定」の中の「古いデータの整理」（どちらも同じ動きです）。</li>
             <li>⑥の出欠は日付ではなく「年度」で管理しているため、選んだ年度より前の年度をまとめて削除します。</li>
             <li>消すもの：出欠記録、年度そのもの（年度の選択欄からも消えます）、会場外・会場内の時刻、にをいがけデーの役割。</li>
             <li>消さないもの：名簿・部署・立場・区分・区分名簿（消した年度の名簿も残ります）・参考資料・資料作成・慰労拝受記録。</li>
@@ -4336,8 +4400,8 @@ function renderSettingsView(container) {
             <li>出欠の月の番号は、年度の始まりから数えます（4月＝1、10月＝7、3月＝12）。年ごとの区分では、1＝事前調査、2＝会場外、3＝会場内です。</li>
             <li>スマホの現場入力で保存すると、タップした人だけが出席（○）になり、ほかの人は空欄のままです（×にはしません）。「事前調査」だけは、タップしていない人を欠席（×）として保存します。</li>
             <li>データベース（Supabase）は、②③④⑤と同じ「スパーベース」プロジェクトを共用しています。</li>
-            <li>左のメニューは、まとまりごとに分けています（2026年12月3日〜）。出欠＝出欠入力／報告書・当番表＝神殿掃除報告書・神殿掃除当番表・月例参拝報告書／名簿・区分＝マスター・表示区分・区分名簿・にをいがけデー役割／資料・記録＝資料作成・参考資料・慰労拝受記録／その他＝使い方・設定。パスワードが必要なのは設定だけです。</li>
-            <li>「マスター」には、メンバーの部署と立場を、区分の名簿に関係なく全員分まとめて変えられる画面があります（「メンバーの部署を変更」「メンバーの立場を変更」。立場は2026年10月14日〜）。出欠入力の部署・立場の欄と同じ名簿を書き換えます。</li>
+            <li>左のメニューは、大項目ごとに分けています（2026年12月3日〜）。神殿掃除＝出欠入力（朝の神殿掃除）・神殿掃除報告書・神殿掃除当番表・部署の編集・一覧・担当日の個別設定・主任の設定／月例参拝＝出欠入力・月例参拝報告書／慰労拝受＝出欠入力・慰労拝受記録／にをいがけデー＝出欠入力・にをいがけデー役割／名簿・共通の設定＝区分名簿・表示区分・立場の編集・一覧・メンバーの部署を変更・メンバーの立場を変更・古いデータの整理／資料＝資料作成・参考資料／その他＝使い方・設定。出欠入力は「表示区分」で出欠入力に表示する区分だけが、区分の名前で大項目に入ります（どれにも当たらない区分は「そのほかの出欠」）。パスワードが必要なのは設定だけです。</li>
+            <li>「名簿・共通の設定」には、メンバーの部署と立場を、区分の名簿に関係なく全員分まとめて変えられる画面があります（「メンバーの部署を変更」「メンバーの立場を変更」。立場は2026年10月14日〜）。出欠入力の部署・立場の欄と同じ名簿を書き換えます。</li>
             <li>神殿掃除当番表の部署の枠は、マウスで動かすほか、クリックで選んで矢印キーで少しずつ動かせます（Shiftで大きく。2026年11月27日〜）。位置は asagami_duty_positions に保存します。</li>
             <li>「資料作成」の表は、手で入力する表で、出欠とはつながっていません。ただし「にをいがけデー参加表を自動で作る」を押すと、その時点の出欠（○の人。または区分名簿の全員）・区分名簿の並び順・「にをいがけデー役割」（総＝責任者、運＝マイクロ、神＝○、責＝☆）・日付から、新しい表を1つ作ります（2026年11月27日〜）。作った表には印（data.auto）が付いていて、開くたびに最新の内容で作り直して保存します（表の中を手で直した所は消え、列の幅と用紙の設定は残ります）。「複製」したコピーは印を外し、作り直さないふつうの表になります。</li>
           </ul>
@@ -4629,10 +4693,40 @@ function renderCategoriesPageView(container) {
   document.getElementById('categories-page-body').appendChild(buildCategoriesPanel());
 }
 
+// 元の「マスター」画面の中の設定を、1つだけ開く画面（左のメニューから開く）
+const MASTER_PART_TITLES = {
+  department: '部署の編集・一覧', position: '立場の編集・一覧', dutyDay: '担当日の個別設定', leader: '主任の設定',
+  memberDept: 'メンバーの部署を変更', memberPos: 'メンバーの立場を変更', cleanup: '古いデータの整理',
+};
+function renderMasterPartView(container) {
+  if (!MASTER_PART_TITLES[state.masterPart]) state.masterPart = 'department';
+  container.innerHTML = `
+    <div class="grid-wrap">
+      <div class="grid-header">
+        <div>
+          <p class="eyebrow">出欠管理システム</p>
+          <h1 class="font-display">${MASTER_PART_TITLES[state.masterPart]}</h1>
+        </div>
+      </div>
+      <div id="master-panels" style="display:flex;gap:24px;flex-wrap:wrap;align-items:flex-start;"></div>
+    </div>
+  `;
+  renderMasterPanels();
+}
+
 function renderMasterPanels() {
   const panelsEl = document.getElementById('master-panels');
   if (!panelsEl) return;
   panelsEl.innerHTML = '';
+  if (state.view === 'master-part') {
+    const build = {
+      department: () => buildMasterPanel('department'), position: () => buildMasterPanel('position'),
+      dutyDay: buildDutyDayPanel, leader: buildLeaderPanel, memberDept: buildMemberDeptPanel,
+      memberPos: buildMemberPositionPanel, cleanup: buildCleanupPanel,
+    }[state.masterPart];
+    if (build) panelsEl.appendChild(build());
+    return;
+  }
   if (state.masterOpen.department) panelsEl.appendChild(buildMasterPanel('department'));
   if (state.masterOpen.position) panelsEl.appendChild(buildMasterPanel('position'));
   if (state.masterOpen.dutyDay) panelsEl.appendChild(buildDutyDayPanel());
@@ -6229,7 +6323,7 @@ function renderGridView(container) {
         </div>
       </div>
 
-      <div class="category-tabs no-print">${catTabs}</div>
+      <div class="grid-cat-heading no-print">出欠入力：<strong>${escapeHtml(CATEGORY_LABEL[state.category] || '')}</strong><span class="grid-cat-hint">（区分は左のメニューで切り替えます）</span></div>
 
       <div class="att-table-wrap">
         <table class="att-table">
