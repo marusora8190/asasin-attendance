@@ -141,7 +141,7 @@ nav.app-nav .tab {
 nav.app-nav .tab:hover { background: var(--color-paper); color: var(--color-navy); }
 nav.app-nav .tab .tab-icon { width: 18px; text-align: center; font-size: 14px; flex-shrink: 0; }
 nav.app-nav .tab .tab-lock { margin-left: auto; font-size: 11px; opacity: 0.7; }
-.grid-cat-heading { margin: 4px 0 16px; padding: 8px 14px; border-left: 4px solid var(--color-navy); background: var(--color-panel); font-size: 15px; color: var(--color-navy); }
+.grid-cat-heading { margin: 0; padding: 8px 14px; border-left: 4px solid var(--color-navy); background: var(--color-panel); font-size: 15px; color: var(--color-navy); }
 .grid-cat-heading .grid-cat-hint { margin-left: 8px; font-size: 12px; color: var(--color-ink-soft); }
 nav.app-nav .tab.active { border-color: var(--color-navy); color: var(--color-navy); font-weight: 600; background: var(--color-paper); }
 nav.app-nav .sidebar-footer {
@@ -316,6 +316,11 @@ nav.app-nav .logout { font-size: 12px; color: var(--color-ink-soft); text-decora
 .settings-file details summary { cursor: pointer; font-size: 13px; color: var(--color-ink-soft); margin-top: 6px; }
 .settings-file pre { white-space: pre-wrap; word-break: break-word; max-height: 420px; overflow: auto; background: white; border: 1px solid var(--color-line); border-radius: 6px; padding: 10px 12px; font-size: 13px; line-height: 1.6; margin: 6px 0 0; font-family: inherit; }
 .grid-header { display:flex; flex-wrap:wrap; align-items:flex-end; justify-content:space-between; gap:16px; margin-bottom:24px; }
+/* 出欠入力：見出しを一番上に。見出しの横に今の区分、ボタンはその下の段（2026/12/3〜） */
+.grid-wrap.grid-wrap-top { padding-top: 10px; }
+.grid-header.grid-header-top { flex-direction: column; align-items: flex-start; gap: 12px; }
+.grid-title-row { display: flex; align-items: center; flex-wrap: wrap; gap: 20px; padding-right: 150px; }
+#grid-cleanup-panel:not(:empty) { margin-bottom: 16px; }
 .grid-header h1 { font-size: 20px; margin: 0; color: var(--color-navy); }
 .grid-header .eyebrow { font-size: 12px; color: var(--color-ink-soft); margin: 0 0 4px; }
 .category-tabs { display:flex; gap: 2px; margin-bottom: 16px; }
@@ -4071,7 +4076,7 @@ function renderHelpView(container) {
         <p>メンバーごとに、区分ごとの出欠(○×)を入力する画面です。</p>
         <ul>
           <li>「Excelで書き出し」の右横の<strong>「古いデータの整理」</strong>を押すと、左のメニューの「古いデータの整理」と同じ画面が画面の上部に開きます(もう一度押すと閉じます)。使い方は⑥の説明と同じです。</li>
-          <li>入力する区分は、左のメニューの大項目(神殿掃除・月例参拝・慰労拝受・にをいがけデーなど)の中の「出欠入力」で切り替えます。表の上に、今の区分の名前が出ます。区分の種類は「表示区分」タブで追加・変更でき、出欠入力画面に表示するかどうかも区分ごとに選べます。</li>
+          <li>入力する区分は、左のメニューの大項目(神殿掃除・月例参拝・慰労拝受・にをいがけデーなど)の中の「出欠入力」で切り替えます。いちばん上の「営繕課出欠記録」の横に、今の区分の名前が出ます。区分の種類は「表示区分」タブで追加・変更でき、出欠入力画面に表示するかどうかも区分ごとに選べます。</li>
           <li>「朝の神殿掃除」「月例参拝」など月ごとの区分は、各月のマスをクリックすると空欄→○→×→空欄の順に切り替わります。</li>
           <li>「年ごと」に設定された区分は、月の代わりに「立教○○○年」の列が並びます。「慰労拝受(中元)」「慰労拝受(歳暮)」のように「①事前調査 ②会場外 ③会場内」の3回チェックできる区分と、シンプルに年に1回だけの区分(例:にをいがけデー)があり、どちらにするかは区分ごとに設定できます。3回チェックできる区分では、事前調査で×だった人は、会場外・会場内の欄で氏名が赤く表示されます。</li>
           <li>「会場外」「会場内」の列には、その回・その年の共通の時刻を1つだけ入力できます(名前ごとではありません)。「0812」のように入力すると自動で「8:12」に変換されます。</li>
@@ -6343,12 +6348,15 @@ function renderGridView(container) {
   `;
 
   container.innerHTML = `
-    <div class="grid-wrap">
-      <div id="grid-cleanup-panel" class="no-print" style="margin-bottom:16px;"></div>
-      <div class="grid-header no-print">
-        <div id="grid-title-wrap" style="cursor:context-menu;">
-          <h1 class="font-display" id="grid-title-h1">営繕課出欠記録</h1>
-          <p class="eyebrow">出欠管理システム</p>
+    <div class="grid-wrap grid-wrap-top">
+      <div id="grid-cleanup-panel" class="no-print"></div>
+      <div class="grid-header grid-header-top no-print">
+        <div class="grid-title-row">
+          <div id="grid-title-wrap" style="cursor:context-menu;">
+            <h1 class="font-display" id="grid-title-h1">営繕課出欠記録</h1>
+            <p class="eyebrow">出欠管理システム</p>
+          </div>
+          <div class="grid-cat-heading">出欠入力：<strong>${escapeHtml(CATEGORY_LABEL[state.category] || '')}</strong><span class="grid-cat-hint">（区分は左のメニューで切り替えます）</span></div>
         </div>
         <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
           <select id="fy-select">${fyOptions}</select>
@@ -6359,8 +6367,6 @@ function renderGridView(container) {
           <button class="btn-dark" id="grid-cleanup-btn" style="width:auto;display:inline-block;white-space:nowrap;">古いデータの整理</button>
         </div>
       </div>
-
-      <div class="grid-cat-heading no-print">出欠入力：<strong>${escapeHtml(CATEGORY_LABEL[state.category] || '')}</strong><span class="grid-cat-hint">（区分は左のメニューで切り替えます）</span></div>
 
       <div class="att-table-wrap">
         <table class="att-table">
