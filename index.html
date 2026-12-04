@@ -384,6 +384,16 @@ table.att-table tbody tr:hover { background: #fbfaf6; }
 .roster-toolbar .roster-org-input { width: 96px; }
 .roster-toolbar .roster-day-input { width: 60px; }
 .roster-print-note { font-size: 13px; color: var(--color-absent); white-space: nowrap; }
+/* 当番表の上の段：入力欄とボタンの高さを27pxにして、右上の「Update」と同じ行に並べる（2026/12/4〜） */
+@media screen {
+  #view-container .roster-wrap { padding-top: 8px; }
+  .roster-toolbar { padding-right: 200px; }
+  .roster-toolbar .field label { line-height: 16px; margin-bottom: 4px; }
+  .roster-toolbar select, .roster-toolbar input[type=text] { height: 27px; padding: 0 8px; font-size: 13px; box-sizing: border-box; }
+  .roster-toolbar .btn-dark { height: 27px; padding: 0 12px; font-size: 13px; line-height: 1; border-width: 1.5px; }
+  /* 「Update」を、入力欄の段（上の余白8px＋見出し20px）の高さ27pxの真ん中にそろえる */
+  .app-shell:has(.roster-toolbar) .top-update-bar { top: 28px; height: 27px; }
+}
 tr[data-row-member].dragging { opacity: 0.4; }
 tr[data-row-member].drag-over-top { box-shadow: inset 0 2px 0 0 var(--color-navy); }
 tr[data-row-member].drag-over-bottom { box-shadow: inset 0 -2px 0 0 var(--color-navy); }
