@@ -393,6 +393,8 @@ table.att-table tbody tr:hover { background: #fbfaf6; }
   .roster-toolbar .btn-dark { height: 27px; padding: 0 12px; font-size: 13px; line-height: 1; border-width: 1.5px; }
   /* 「Update」を、入力欄の段（上の余白8px＋見出し20px）の高さ27pxの真ん中にそろえる */
   .app-shell:has(.roster-toolbar) .top-update-bar { top: 28px; height: 27px; }
+  /* 当番表（表題から枠まで）を画面の上で方眼2マス分（約10mm）上につめる。印刷の位置は変えない（2026/12/4〜） */
+  #view-container .roster-doc { padding-top: 0; }
 }
 tr[data-row-member].dragging { opacity: 0.4; }
 tr[data-row-member].drag-over-top { box-shadow: inset 0 2px 0 0 var(--color-navy); }
@@ -7586,7 +7588,7 @@ const dayLabels = [state.rosterDay1, state.rosterDay2, state.rosterDay3];
           <button class="btn-dark" id="roster-print-btn">印刷 / PDFで保存</button>
         </div>
       </div>
-      <p class="no-print hint-text" style="margin-top:0;margin-bottom:8px;">
+      <p class="no-print hint-text" style="margin-top:0;margin-bottom:2px;">
         班の枠は掴んで動かせます。クリックで青い枠になり、矢印キー(↑↓←→)で少しずつ動きます(Shiftで大きく。枠の外のクリックかEscでやめる)。<br>
         枠の外(表題や空いている所)を掴むと、全体をまとめて0.5mmずつ動かせます(「位置を元に戻す」で戻せます)。位置はどれも自動で保存されます。<span id="piece-save-note" style="color:var(--color-absent);font-weight:700;"></span>
       </p>
