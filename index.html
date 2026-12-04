@@ -7587,9 +7587,8 @@ const dayLabels = [state.rosterDay1, state.rosterDay2, state.rosterDay3];
         </div>
       </div>
       <p class="no-print hint-text" style="margin-top:0;margin-bottom:8px;">
-        班の枠をクリックしたまま掴むと、位置をずらして配置できます(自動的に保存されます)。<br>
-        枠の外(表題や空いている所)を手のマークで掴むと、表題から枠まで全体をまとめて動かせます(0.5mmずつ。自動で保存。「位置を元に戻す」で戻せます)。<br>
-        班の枠をクリックすると青い枠で囲まれ、キーボードの矢印キー(↑↓←→)で少しずつ動かせます(Shiftを押しながらだと大きく動きます)。枠の外をクリックするか、Escキーで選ぶのをやめます。<span id="piece-save-note" style="color:var(--color-absent);font-weight:700;"></span>
+        班の枠は掴んで動かせます。クリックで青い枠になり、矢印キー(↑↓←→)で少しずつ動きます(Shiftで大きく。枠の外のクリックかEscでやめる)。<br>
+        枠の外(表題や空いている所)を掴むと、全体をまとめて0.5mmずつ動かせます(「位置を元に戻す」で戻せます)。位置はどれも自動で保存されます。<span id="piece-save-note" style="color:var(--color-absent);font-weight:700;"></span>
       </p>
       <div class="roster-doc">
         <div class="roster-move" id="roster-move" style="transform: translate(${rosterMovePos.x}mm, ${rosterMovePos.y}mm);">
