@@ -427,6 +427,10 @@ tr[data-row-member].drag-over-bottom { box-shadow: inset 0 -2px 0 0 var(--color-
 .field-chip.filled { border-color: var(--color-present); background: var(--color-present); color: white; font-weight: 700; }
 .field-chip.pre-absent { border-color: var(--color-absent); background: var(--color-absent); color: white; font-weight: 700; }
 .field-chip.pre-absent.filled { border-color: var(--color-absent); background: var(--color-absent); }
+.field-pre-absent-section { margin-top: 20px; padding-top: 12px; border-top: 2px dashed var(--color-absent); }
+.field-chip.pre-absent-listed { border-color: var(--color-absent); }
+.field-chip.pre-absent-listed.filled { border-color: var(--color-present); }
+.field-pre-absent-title { font-size: 15px; font-weight: 700; color: var(--color-absent); }
 .field-chip-badge {
   display: inline-flex; align-items: center; justify-content: center;
   writing-mode: vertical-rl; text-orientation: upright;
@@ -4164,7 +4168,7 @@ function renderHelpView(container) {
           <li>「年」は立教○○○年の表記で、<strong>まだ作られていない先の年度を選んでも自動的にその年度が作成されます</strong>(常に最新から2年先まで選べます)。3回チェックできる年ごとの区分では、「月」の代わりに「事前調査」「会場外」「会場内」から選びます(年1回だけの区分では、この選択自体が出ません)。</li>
           <li>「朝の神殿掃除」を選んでいるときは、「年」「月」の横に「21日」「22日」「23日」(表示名は当番表画面で変更可)のプルダウンが出ます。選ぶと、その日が当番の人だけに絞り込まれます。班タブの「日全体」はその日の当番の人だけ、「課全体」は日にちに関わらず全員を、それぞれ部署順・主任優先で表示します。</li>
           <li>にをいがけデーを選んでいるときは、「日全体」「課全体」で<strong>「総」(その日全体の責任者)の人が一番先頭</strong>に表示されます。</li>
-          <li>「事前調査」で×だった人は、「会場外」「会場内」を確認するとき、名前が赤く表示されて見分けられます。</li>
+          <li>「事前調査」で×だった人は、「会場外」「会場内」を確認するとき、名前が赤く表示されて見分けられます。「会場外」では、この人たちは会場外の名簿とは別に、下の「事前調査欠席者」の名簿に分けて表示されます(来ていたらタップすると緑になり、出席として保存されます。「全員出席」ではこの名簿の人は出席になりません)。</li>
           <li>名前をタップすると枠が塗りつぶされて「出席」になります。もう一度タップすると取り消せます。「この内容で保存」を押すと、<strong>タップした人だけが出席(○)として保存</strong>され、タップしていない人は空欄のままです(×にはなりません。ただし「事前調査」だけは、タップしていない人が欠席(×)として保存されます)。保存した内容はPCの出欠入力にもそのまま反映されます(画面に表示されている人だけが対象です)。名前の右側には「組責」「神責」「神名」「運転」のバッジが、該当する人にだけ表示されます。</li>
           <li>「全員出席」でその場に表示されている全員を出席にできます。入力が終わったら「この内容で保存」を押してください。保存した班のタブには✓が付き、内容を変えると✓は消えます。</li>
           <li>右上の「Update」ボタンで、キャッシュを無視して最新版を読み込み直せます。押しても出欠入力には戻らず、<strong>選んでいた区分・班・月などもそのまま</strong>で現場入力の画面に戻ってきます。</li>
@@ -4501,7 +4505,7 @@ function renderSettingsView(container) {
             <li>元は「朝神出欠記録.xlsm」（Excelのマクロ）で行っていた、朝の神殿掃除・月例参拝などの出欠管理をWeb化したものです。ファイルは index.html の1つだけです。</li>
             <li>使っているデータの表：asagami_ で始まる16個（asagami_members〔名簿〕・asagami_attendance〔出欠〕・asagami_fiscal_years〔年度〕・asagami_category_members〔区分名簿〕・asagami_references〔参考資料〕など）。</li>
             <li>出欠の月の番号は、年度の始まりから数えます（4月＝1、10月＝7、3月＝12）。年ごとの区分では、1＝事前調査、2＝会場外、3＝会場内です。</li>
-            <li>スマホの現場入力で保存すると、タップした人だけが出席（○）になり、ほかの人は空欄のままです（×にはしません）。「事前調査」だけは、タップしていない人を欠席（×）として保存します。</li>
+            <li>スマホの現場入力で保存すると、タップした人だけが出席（○）になり、ほかの人は空欄のままです（×にはしません）。「事前調査」だけは、タップしていない人を欠席（×）として保存します。慰労拝受の「会場外」では、事前調査で×の人を「事前調査欠席者」として別の名簿に分けて出します（保存のしかたは同じ。「全員出席」はこの名簿の人には効きません）。</li>
             <li>データベース（Supabase）は、②③④⑤と同じ「スパーベース」プロジェクトを共用しています。</li>
             <li>左のメニューは、大項目ごとに分けています（2026年12月3日〜）。神殿掃除＝出欠入力（朝の神殿掃除）・神殿掃除報告書・神殿掃除当番表・部署の編集・一覧（右横に担当日の個別設定）／月例参拝＝出欠入力・月例参拝報告書／慰労拝受＝出欠入力・慰労拝受記録／にをいがけデー＝出欠入力・にをいがけデー役割／名簿・共通の設定＝区分名簿・表示区分・立場の編集・一覧・メンバーの部署を変更・メンバーの立場を変更・主任の設定・古いデータの整理／資料＝資料作成・参考資料／その他＝使い方・設定。大項目の名前は太字で、中の項目は普段たたんであり、名前を押すと開きます（今開いている画面の大項目は開いたまま）。出欠入力は「表示区分」で出欠入力に表示する区分だけが、区分の名前で大項目に入ります（どれにも当たらない区分は「そのほかの出欠」）。パスワードが必要なのは設定だけです。</li>
             <li>「名簿・共通の設定」には、メンバーの部署と立場を、区分の名簿に関係なく全員分まとめて変えられる画面があります（「メンバーの部署を変更」「メンバーの立場を変更」。立場は2026年10月14日〜）。出欠入力の部署・立場の欄と同じ名簿を書き換えます。</li>
@@ -6742,12 +6746,20 @@ function renderFieldView(container) {
     orderedMembers = orderedMembers.filter((m) => effectiveDutyDay(m) === state.fieldDutyDayFilter);
   }
 
-  const chipsHtml = orderedMembers.map((m) => {
+  // 慰労拝受の「会場外」では、「事前調査」で×だった人を、会場外の名簿とは別に
+  // 「事前調査欠席者」の名簿として下に分けて表示する（保存の対象は今までどおり両方）
+  const splitPreAbsent = useCheckpoints && state.fieldCheckpoint === 2;
+  const isPreSurveyAbsent = (m) => state.attendance.get(attKey(m.id, state.fieldCategory, 1)) === '×';
+  const mainMembers = splitPreAbsent ? orderedMembers.filter((m) => !isPreSurveyAbsent(m)) : orderedMembers;
+  const preAbsentMembers = splitPreAbsent ? orderedMembers.filter((m) => isPreSurveyAbsent(m)) : [];
+
+  const renderFieldChip = (m) => {
     const status = state.attendance.get(attKey(m.id, state.fieldCategory, monthSeq)) ?? null;
     // 「事前調査」で×だった人は、会場外・会場内のチェック時に赤く目立たせる
-    const isPreAbsent = useCheckpoints && state.fieldCheckpoint !== 1 &&
+    // （「会場外」では別の名簿に分けるので、そちらは赤い枠だけにして、タップすると緑になるようにする）
+    const isPreAbsent = !splitPreAbsent && useCheckpoints && state.fieldCheckpoint !== 1 &&
       state.attendance.get(attKey(m.id, state.fieldCategory, 1)) === '×';
-    const chipCls = ['field-chip', status === '○' ? 'filled' : '', isPreAbsent ? 'pre-absent' : ''].filter(Boolean).join(' ');
+    const chipCls = ['field-chip', status === '○' ? 'filled' : '', isPreAbsent ? 'pre-absent' : '', (splitPreAbsent && isPreSurveyAbsent(m)) ? 'pre-absent-listed' : ''].filter(Boolean).join(' ');
     const badges = [
       m._isDayLeader ? '<span class="field-chip-badge day-leader">組責</span>' : '',
       m._isSpecialLeader ? '<span class="field-chip-badge leader">神責</span>' : (m._isSpecial ? '<span class="field-chip-badge">神名</span>' : ''),
@@ -6755,7 +6767,16 @@ function renderFieldView(container) {
     ].filter(Boolean).join('');
     const badgeWrap = badges ? `<span class="field-chip-badges">${badges}</span>` : '';
     return `<button class="${chipCls}" data-member="${m.id}"><span class="field-chip-name">${escapeHtml(m.name)}</span>${badgeWrap}</button>`;
-  }).join('') || `<p style="color:var(--color-ink-soft);grid-column:1/-1;">該当するメンバーがいません</p>`;
+  };
+  const chipsHtml = mainMembers.map(renderFieldChip).join('')
+    || `<p style="color:var(--color-ink-soft);grid-column:1/-1;">${splitPreAbsent && preAbsentMembers.length > 0 ? '事前調査欠席者のほかに該当するメンバーがいません' : '該当するメンバーがいません'}</p>`;
+  const preAbsentHtml = preAbsentMembers.length > 0
+    ? `<div class="field-pre-absent-section">
+        <div class="field-pre-absent-title">事前調査欠席者（${preAbsentMembers.length}名）</div>
+        <p class="hint-text no-print" style="margin-top:4px;">事前調査で欠席(×)だった人です。来ていたら名前をタップしてください。「全員出席」ではこの人たちは出席になりません。</p>
+        <div class="field-chip-grid" style="margin-top:8px;">${preAbsentMembers.map(renderFieldChip).join('')}</div>
+      </div>`
+    : '';
 
   container.innerHTML = `
     <div class="field-view">
@@ -6772,7 +6793,8 @@ function renderFieldView(container) {
       </div>
       <div class="field-dept-tabs no-print">${deptTabs}</div>
       <p class="hint-text no-print" style="margin-top:8px;">名前をタップすると色がつき、出席として記録されます。もう一度タップすると取り消せます。班ごとに入力が終わったら「この内容で保存」を押してください(保存済みの班にはタブに✓が付きます)。<strong>保存すると、タップしていない人は「欠席(×)」になります。</strong></p>
-      <div class="field-chip-grid">${chipsHtml}</div>
+      <div class="field-chip-grid" id="field-main-chip-grid">${chipsHtml}</div>
+      ${preAbsentHtml}
       <div class="field-action-row no-print">
         <button class="field-all-present-btn" id="field-all-present-btn">全員出席</button>
         <button class="field-clear-btn" id="field-clear-btn">この内容をクリア</button>
@@ -6841,7 +6863,8 @@ function renderFieldView(container) {
     });
   });
   document.getElementById('field-all-present-btn').addEventListener('click', () => {
-    document.querySelectorAll('.field-chip').forEach((chip) => {
+    // 「事前調査欠席者」の名簿は対象にしない（上の名簿の人だけ出席にする）
+    document.querySelectorAll('#field-main-chip-grid .field-chip').forEach((chip) => {
       const memberId = Number(chip.dataset.member);
       const key = attKey(memberId, state.fieldCategory, monthSeq);
       state.attendance.set(key, '○');
