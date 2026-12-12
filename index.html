@@ -4503,7 +4503,7 @@ function renderSettingsView(container) {
         <div class="settings-body">
           <ul>
             <li>元は「朝神出欠記録.xlsm」（Excelのマクロ）で行っていた、朝の神殿掃除・月例参拝などの出欠管理をWeb化したものです。ファイルは index.html の1つだけです。</li>
-            <li>使っているデータの表：asagami_ で始まる16個（asagami_members〔名簿〕・asagami_attendance〔出欠〕・asagami_fiscal_years〔年度〕・asagami_category_members〔区分名簿〕・asagami_references〔参考資料〕など）。</li>
+            <li>使っているデータの表：asagami_ で始まる19個（asagami_members〔名簿〕・asagami_attendance〔出欠〕・asagami_fiscal_years〔年度〕・asagami_category_members〔区分名簿〕・asagami_references〔参考資料〕など。asagami_geppai_dept_positions・asagami_attendance_archive は今は使っていないが消さない）。</li>
             <li>出欠の月の番号は、年度の始まりから数えます（4月＝1、10月＝7、3月＝12）。年ごとの区分では、1＝事前調査、2＝会場外、3＝会場内です。</li>
             <li>スマホの現場入力で保存すると、タップした人だけが出席（○）になり、ほかの人は空欄のままです（×にはしません）。「事前調査」だけは、タップしていない人を欠席（×）として保存します。慰労拝受の「会場外」では、事前調査で×の人を「事前調査欠席者」として別の名簿に分けて出します（保存のしかたは同じ。「全員出席」はこの名簿の人には効きません）。</li>
             <li>データベース（Supabase）は、②③④⑤と同じ「スパーベース」プロジェクトを共用しています。</li>
