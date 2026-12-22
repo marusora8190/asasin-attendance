@@ -467,7 +467,6 @@ tr[data-row-member].drag-over-bottom { box-shadow: inset 0 -2px 0 0 var(--color-
 .field-title-btn { background: white; border: 1px solid var(--color-line); border-radius: 10px; padding: 10px 16px; font-size: 17px; font-weight: 700; color: var(--color-navy); }
 .field-title-btn::after { content: ' ▼'; font-size: 11px; color: var(--color-ink-soft); }
 .field-title-menu { position: absolute; top: 100%; left: 50%; transform: translateX(-50%); width: min(300px, calc(100vw - 24px)); background: white; border: 1px solid var(--color-line); border-radius: 10px; box-shadow: 0 6px 20px rgba(0,0,0,0.18); padding: 4px; z-index: 90; }
-.field-title-menu { max-height: 75vh; overflow-y: auto; z-index: 100; }
 .field-title-menu[hidden] { display: none; }
 .field-title-menu button { display: block; width: 100%; text-align: left; padding: 13px 14px; font-size: 15px; background: none; border: none; border-radius: 6px; color: var(--color-ink); }
 .field-title-menu button.active { background: var(--color-paper); color: var(--color-navy); font-weight: 700; }
@@ -477,13 +476,6 @@ tr[data-row-member].drag-over-bottom { box-shadow: inset 0 -2px 0 0 var(--color-
 /* 上のメニューから開いた画面を、スマホの幅に合わせる */
 #view-container.field-admin .grid-wrap { padding: 8px 12px 16px; }
 #view-container.field-admin .grid-header { margin-bottom: 12px; }
-/* スマホの出欠入力：左のメニューの案内は出さず、表を横に動かしても氏名が残るようにする */
-#view-container.field-admin .grid-cat-hint { display: none; }
-#view-container.field-admin .grid-title-row { padding-right: 0; gap: 10px; }
-#view-container.field-admin table.att-table th:nth-child(3),
-#view-container.field-admin table.att-table td:nth-child(3) { position: sticky; left: 0; }
-#view-container.field-admin table.att-table td:nth-child(3) { z-index: 10; background: white; }
-#view-container.field-admin table.att-table thead th:nth-child(3) { z-index: 30; }
 #view-container.field-admin .master-panel { min-width: 0; max-width: 100% !important; flex: 1 1 100%; padding: 14px 12px; }
 #view-container.field-admin input[type=text], #view-container.field-admin select { font-size: 16px !important; }
 #view-container.field-admin .modal-list .icon-btn { width: 32px; height: 32px; }
@@ -1382,7 +1374,7 @@ function showFieldShortcutMenu(x, y) {
 }
 
 // ---- スマホ専用の表示（?field=1）の表題とメニュー ----
-// 表題をタップすると、PCの左のメニューにある「出欠入力」（区分ごと）と次の7つを開ける
+// 表題をタップすると、PCの左のメニューにある次の7つを開ける
 const FIELD_MENU_ITEMS = [
   { view: 'master-part', part: 'department', label: '朝の神殿掃除担当編集' },
   { view: 'nioigake-roles-page', label: 'にをいがけデーの役割区分' },
@@ -1405,13 +1397,9 @@ function addFieldTopbar(container) {
     const active = it.view === state.view && (!it.part || it.part === state.masterPart);
     return `<button type="button" data-index="${i}" class="${active ? 'active' : ''}">${it.label}</button>`;
   }).join('');
-  const attendanceItems = GRID_VISIBLE_CATEGORIES.map((c) => {
-    const active = state.view === 'grid' && state.category === c;
-    return `<button type="button" data-cat="${escapeHtml(c)}" class="${active ? 'active' : ''}">出欠入力（${escapeHtml(CATEGORY_LABEL[c] || c)}）</button>`;
-  }).join('');
   bar.innerHTML = `
     <button type="button" class="field-title-btn" aria-expanded="false">営繕課出欠管理システム</button>
-    <div class="field-title-menu" hidden>${attendanceItems}${items}<button type="button" class="field-menu-close">閉じる</button></div>
+    <div class="field-title-menu" hidden>${items}<button type="button" class="field-menu-close">閉じる</button></div>
     ${state.view !== 'field' ? '<button type="button" class="field-back-btn">← 現場入力に戻る</button>' : ''}
   `;
   container.prepend(bar);
@@ -1428,22 +1416,6 @@ function addFieldTopbar(container) {
       const it = FIELD_MENU_ITEMS[Number(btn.dataset.index)];
       state.view = it.view;
       if (it.part) state.masterPart = it.part;
-      renderView();
-      window.scrollTo(0, 0);
-    });
-  });
-  menu.querySelectorAll('button[data-cat]').forEach((btn) => {
-    btn.addEventListener('click', async () => {
-      setOpen(false);
-      // ほかの端末や現場入力で保存した内容が出るよう、開くたびに読み直す
-      const ok = await loadAttendanceForFiscalYear().catch(() => false);
-      if (ok === false) {
-        alert('出欠を読み込めませんでした。電波の良い所でもう一度押してください。');
-        return;
-      }
-      state.yearlyAttendanceLoadedCategory = null;
-      state.category = btn.dataset.cat;
-      state.view = 'grid';
       renderView();
       window.scrollTo(0, 0);
     });
@@ -4292,7 +4264,7 @@ async function loadAttendanceForFiscalYear() {
   if (!state.fiscalYearId) return;
   const { data, error } = await fetchAllPaged(() => sb
     .from(T_ATTENDANCE).select('*').eq('fiscal_year_id', state.fiscalYearId).order('id'));
-  if (error) { console.error(error); return false; }
+  if (error) { console.error(error); return; }
   for (const row of (data ?? [])) {
     state.attendance.set(attKey(row.member_id, row.category, row.month_seq), row.status);
   }
@@ -4340,7 +4312,7 @@ function renderHelpView(container) {
         <ul>
           <li>URLの末尾に <code>?field=1</code> を付けて開くと、他の画面を含まないスマホ専用の表示になります。ホーム画面に追加しておくと便利です。</li>
           <li>スマホ専用の表示を開くと、はじめに表紙が出ます。真ん中の「営繕課出欠管理システム」をタッチすると、表紙がめくれて現場入力の画面になります。現場入力の画面のいちばん下の「閉じる」で表紙に戻ります。</li>
-          <li>スマホ専用の表示では、いちばん上の「営繕課出欠管理システム」をタップすると、区分ごとの「出欠入力」（PCと同じ画面）「朝の神殿掃除担当編集」「にをいがけデーの役割区分」「区分名簿」「表示区分」「立場の編集・一覧」「メンバーの部署を変更」「メンバーの立場を変更」を開いて操作できます。「← 現場入力に戻る」か、いちばん下の「閉じる」で元の画面に戻ります。</li>
+          <li>スマホ専用の表示では、いちばん上の「営繕課出欠管理システム」をタップすると、「朝の神殿掃除担当編集」「にをいがけデーの役割区分」「区分名簿」「表示区分」「立場の編集・一覧」「メンバーの部署を変更」「メンバーの立場を変更」を開いて操作できます。「← 現場入力に戻る」か、いちばん下の「閉じる」で元の画面に戻ります。</li>
           <li>上部のプルダウン(リスト)で区分を切り替えます。リストに出る区分は「表示区分」タブで「スマホのリストに表示」にチェックが入っているものだけです。</li>
           <li>「年」は立教○○○年の表記で、<strong>まだ作られていない先の年度を選んでも自動的にその年度が作成されます</strong>(常に最新から2年先まで選べます)。3回チェックできる年ごとの区分では、「月」の代わりに「事前調査」「会場外」「会場内」から選びます(年1回だけの区分では、この選択自体が出ません)。</li>
           <li>「朝の神殿掃除」を選んでいるときは、「年」「月」の横に「21日」「22日」「23日」(表示名は当番表画面で変更可)のプルダウンが出ます。選ぶと、その日が当番の人だけに絞り込まれます。班タブの「日全体」はその日の当番の人だけ、「課全体」は日にちに関わらず全員を、それぞれ部署順・主任優先で表示します。</li>
@@ -4683,7 +4655,7 @@ function renderSettingsView(container) {
             <li>使っているデータの表：asagami_ で始まる19個（asagami_members〔名簿〕・asagami_attendance〔出欠〕・asagami_fiscal_years〔年度〕・asagami_category_members〔区分名簿〕・asagami_references〔参考資料〕など。asagami_geppai_dept_positions・asagami_attendance_archive は今は使っていないが消さない）。</li>
             <li>出欠の月の番号は、年度の始まりから数えます（4月＝1、10月＝7、3月＝12）。年ごとの区分では、1＝事前調査、2＝会場外、3＝会場内です。</li>
             <li>スマホの現場入力で保存すると、タップした人だけが出席（○）になり、ほかの人は空欄のままです（×にはしません）。「事前調査」だけは、タップしていない人を欠席（×）として保存します。慰労拝受の「会場外」「会場内」では、事前調査で×の人を「事前調査欠席者」として別の名簿に分けて出します（保存のしかたは同じ。「全員出席」はこの名簿の人には効きません）。</li>
-            <li>スマホ専用の表示（?field=1）のいちばん上の「営繕課出欠管理システム」をタップすると、区分ごとの出欠入力・朝の神殿掃除担当編集・にをいがけデーの役割区分・区分名簿・表示区分・立場の編集・一覧・メンバーの部署を変更・メンバーの立場を変更を開けます（PCと同じ内容を書き換えます）。</li>
+            <li>スマホ専用の表示（?field=1）のいちばん上の「営繕課出欠管理システム」をタップすると、朝の神殿掃除担当編集・にをいがけデーの役割区分・区分名簿・表示区分・立場の編集・一覧・メンバーの部署を変更・メンバーの立場を変更を開けます（PCと同じ内容を書き換えます）。</li>
             <li>データベース（Supabase）は、②③④⑤と同じ「スパーベース」プロジェクトを共用しています。</li>
             <li>左のメニューは、大項目ごとに分けています（2026年12月3日〜）。神殿掃除＝出欠入力（朝の神殿掃除）・神殿掃除報告書・神殿掃除当番表・朝の神殿掃除担当編集（右横に担当日の個別設定）／月例参拝＝出欠入力・月例参拝報告書／慰労拝受＝出欠入力・慰労拝受記録／にをいがけデー＝出欠入力・にをいがけデー役割／名簿・共通の設定＝区分名簿・表示区分・立場の編集・一覧・メンバーの部署を変更・メンバーの立場を変更・主任の設定・古いデータの整理／資料＝資料作成・参考資料／その他＝使い方・設定。大項目の名前は太字で、中の項目は普段たたんであり、名前を押すと開きます（今開いている画面の大項目は開いたまま）。出欠入力は「表示区分」で出欠入力に表示する区分だけが、区分の名前で大項目に入ります（どれにも当たらない区分は「そのほかの出欠」）。パスワードが必要なのは設定だけです。</li>
             <li>「名簿・共通の設定」には、メンバーの部署と立場を、区分の名簿に関係なく全員分まとめて変えられる画面があります（「メンバーの部署を変更」「メンバーの立場を変更」。立場は2026年10月14日〜）。出欠入力の部署・立場の欄と同じ名簿を書き換えます。</li>
