@@ -484,7 +484,11 @@ tr[data-row-member].drag-over-bottom { box-shadow: inset 0 -2px 0 0 var(--color-
 .modal-box h2 { margin: 0 0 4px; font-size: 16px; color: var(--color-navy); }
 .modal-hint { font-size: 11px; color: var(--color-ink-soft); margin: 0 0 10px; }
 .modal-list { list-style: none; margin: 0 0 8px; padding: 0; }
-.ceremony-table { border-collapse: collapse; font-size: 12px; min-width: 1000px; }
+.ceremony-table { border-collapse: collapse; font-size: 12px; table-layout: fixed; width: 100%; min-width: 1100px; }
+/* 備考の列（col-note）は幅を指定せず、残りの幅をすべて使う */
+.ceremony-table col.col-year { width: 76px; }
+.ceremony-table col.col-date { width: 52px; }
+.ceremony-table col.col-time { width: 60px; }
 .ceremony-table th, .ceremony-table td { border: 1px solid var(--color-line); padding: 6px 4px; text-align: center; white-space: nowrap; }
 .ceremony-table thead th { background: var(--color-paper); font-weight: 500; }
 .ceremony-table td input { font-size: 12px; padding: 2px; background: transparent; white-space: nowrap; }
@@ -5916,7 +5920,7 @@ function buildCeremonyTimesPanel() {
 
   function renderTable() {
     const tableEl = panel.querySelector('#ceremony-times-table');
-    const fieldHeaders = `<th>日付</th>` + CEREMONY_TIME_FIELDS.map((f) => `<th>${f.label}</th>`).join('');
+    const fieldHeaders = `<th>日付</th>` + CEREMONY_TIME_FIELDS.map((f) => `<th>${f.label.replace('時間', '<br>時間')}</th>`).join('');
     const rows = state.ceremonyTimesYears.map((y) => {
       const rec = state.ceremonyTimes.get(y) ?? {};
       const cells = ['chugen', 'seibo'].flatMap((cat) => {
@@ -5935,15 +5939,18 @@ function buildCeremonyTimesPanel() {
       return `<tr><td class="ceremony-year-col" style="font-weight:500;padding:4px 8px;">立教${y}年</td>${cells.join('')}</tr>`;
     }).join('');
 
+    const halfCols = `<col class="col-date">${'<col class="col-time">'.repeat(CEREMONY_TIME_FIELDS.length + 1)}<col class="col-note">`;
+
     tableEl.innerHTML = `
+      <colgroup><col class="col-year">${halfCols}${halfCols}</colgroup>
       <thead>
         <tr>
           <th rowspan="2" class="ceremony-year-col"></th>
           <th colspan="4">勤務者慰労拝受（中元）</th>
-          <th rowspan="2">常傭拝受時間</th>
+          <th rowspan="2">常傭拝受<br>時間</th>
           <th rowspan="2">備考</th>
           <th colspan="4">勤務者慰労拝受（歳暮）</th>
-          <th rowspan="2">常傭拝受時間</th>
+          <th rowspan="2">常傭拝受<br>時間</th>
           <th rowspan="2">備考</th>
         </tr>
         <tr>${fieldHeaders}${fieldHeaders}</tr>
