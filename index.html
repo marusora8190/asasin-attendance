@@ -462,6 +462,32 @@ tr[data-row-member].drag-over-bottom { box-shadow: inset 0 -2px 0 0 var(--color-
   font-size: 13px; font-weight: 500; white-space: nowrap;
 }
 
+/* スマホ専用の表示（?field=1）のいちばん上の表題と、そこから開くメニュー */
+.field-topbar { position: relative; text-align: center; padding: 8px 12px 6px; }
+.field-title-btn { background: white; border: 1px solid var(--color-line); border-radius: 10px; padding: 10px 16px; font-size: 17px; font-weight: 700; color: var(--color-navy); }
+.field-title-btn::after { content: ' ▼'; font-size: 11px; color: var(--color-ink-soft); }
+.field-title-menu { position: absolute; top: 100%; left: 50%; transform: translateX(-50%); width: min(300px, calc(100vw - 24px)); background: white; border: 1px solid var(--color-line); border-radius: 10px; box-shadow: 0 6px 20px rgba(0,0,0,0.18); padding: 4px; z-index: 90; }
+.field-title-menu[hidden] { display: none; }
+.field-title-menu button { display: block; width: 100%; text-align: left; padding: 13px 14px; font-size: 15px; background: none; border: none; border-radius: 6px; color: var(--color-ink); }
+.field-title-menu button.active { background: var(--color-paper); color: var(--color-navy); font-weight: 700; }
+.field-back-btn { display: block; margin: 8px auto 0; background: none; border: none; padding: 6px 10px; font-size: 14px; color: var(--color-navy); text-decoration: underline; }
+/* 上のメニューから開いた画面を、スマホの幅に合わせる */
+#view-container.field-admin .grid-wrap { padding: 8px 12px 60px; }
+#view-container.field-admin .grid-header { margin-bottom: 12px; }
+#view-container.field-admin .master-panel { min-width: 0; max-width: 100% !important; flex: 1 1 100%; padding: 14px 12px; }
+#view-container.field-admin input[type=text], #view-container.field-admin select { font-size: 16px !important; }
+#view-container.field-admin .modal-list .icon-btn { width: 32px; height: 32px; }
+#view-container.field-admin [id^="category-members-list"] li > span:first-child,
+#view-container.field-admin [id^="category-members-header"] > span:first-child { position: sticky; left: 0; background: white; z-index: 1; }
+#view-container.field-admin [id^="category-members-list"],
+#view-container.field-admin [id^="category-members-header"] { min-width: max-content !important; }
+#view-container.field-admin [id^="category-members-list"] li,
+#view-container.field-admin [id^="category-members-header"] { justify-content: flex-start !important; }
+#view-container.field-admin [id^="category-members-list"] li > span + span,
+#view-container.field-admin [id^="category-members-header"] > span + span { width: 56px; min-width: 56px !important; white-space: normal !important; padding: 0 2px !important; }
+#view-container.field-admin .modal-add-row { flex-wrap: wrap; }
+#view-container.field-admin .modal-add-row input[type=text] { flex: 1 1 100%; padding: 8px; }
+
 .context-menu {
   position: fixed; z-index: 1000; background: white; border: 1px solid var(--color-line);
   border-radius: 8px; box-shadow: 0 4px 12px rgba(0,0,0,0.15); padding: 4px; min-width: 200px;
@@ -1294,6 +1320,59 @@ function showFieldShortcutMenu(x, y) {
   }, 0);
 }
 
+// ---- スマホ専用の表示（?field=1）の表題とメニュー ----
+// 表題をタップすると、PCの左のメニューの「名簿・共通の設定」のうち次の5つを開ける
+const FIELD_MENU_ITEMS = [
+  { view: 'category-members-page', label: '区分名簿' },
+  { view: 'categories-page', label: '表示区分' },
+  { view: 'master-part', part: 'position', label: '立場の編集・一覧' },
+  { view: 'master-part', part: 'memberDept', label: 'メンバーの部署を変更' },
+  { view: 'master-part', part: 'memberPos', label: 'メンバーの立場を変更' },
+];
+
+function addFieldTopbar(container) {
+  const fieldOnly = isFieldOnlyMode();
+  container.classList.toggle('field-admin', fieldOnly && state.view !== 'field');
+  if (!fieldOnly) return;
+  const old = container.querySelector('.field-topbar');
+  if (old) old.remove();
+
+  const bar = document.createElement('div');
+  bar.className = 'field-topbar no-print';
+  const items = FIELD_MENU_ITEMS.map((it, i) => {
+    const active = it.view === state.view && (!it.part || it.part === state.masterPart);
+    return `<button type="button" data-index="${i}" class="${active ? 'active' : ''}">${it.label}</button>`;
+  }).join('');
+  bar.innerHTML = `
+    <button type="button" class="field-title-btn" aria-expanded="false">営繕課出欠管理システム</button>
+    <div class="field-title-menu" hidden>${items}</div>
+    ${state.view !== 'field' ? '<button type="button" class="field-back-btn">← 現場入力に戻る</button>' : ''}
+  `;
+  container.prepend(bar);
+
+  const titleBtn = bar.querySelector('.field-title-btn');
+  const menu = bar.querySelector('.field-title-menu');
+  const setOpen = (open) => { menu.hidden = !open; titleBtn.setAttribute('aria-expanded', String(open)); };
+  titleBtn.addEventListener('click', () => setOpen(menu.hidden));
+  // メニューの外をタップしたら閉じる
+  container.onclick = (e) => { if (!e.target.closest('.field-topbar')) { const m = container.querySelector('.field-title-menu'); if (m) m.hidden = true; } };
+  menu.querySelectorAll('button').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const it = FIELD_MENU_ITEMS[Number(btn.dataset.index)];
+      state.view = it.view;
+      if (it.part) state.masterPart = it.part;
+      renderView();
+      window.scrollTo(0, 0);
+    });
+  });
+  const backBtn = bar.querySelector('.field-back-btn');
+  if (backBtn) backBtn.addEventListener('click', () => {
+    state.view = 'field';
+    renderView();
+    window.scrollTo(0, 0);
+  });
+}
+
 function renderView() {
   const container = document.getElementById('view-container');
   // 「記録」タブは廃止したので、前に開いていた場合は出欠入力を表示する
@@ -1317,6 +1396,7 @@ function renderView() {
   else if (state.view === 'categories-page') renderCategoriesPageView(container);
   else if (state.view === 'help') renderHelpView(container);
   else if (state.view === 'settings') renderSettingsView(container);
+  addFieldTopbar(container);
 }
 
 // ==================== 参考資料（ファイルに「年・月・名前」を付けて保管） ====================
@@ -4168,6 +4248,7 @@ function renderHelpView(container) {
         <p>スマホで、現場にいながら出欠(主に出席のチェック)を入力するための画面です。その端末で一度ログインしておけば、次回からはURLを開くだけで直接使えます。</p>
         <ul>
           <li>URLの末尾に <code>?field=1</code> を付けて開くと、他の画面を含まないスマホ専用の表示になります。ホーム画面に追加しておくと便利です。</li>
+          <li>スマホ専用の表示では、いちばん上の「営繕課出欠管理システム」をタップすると、「区分名簿」「表示区分」「立場の編集・一覧」「メンバーの部署を変更」「メンバーの立場を変更」を開いて操作できます。「← 現場入力に戻る」で元の画面に戻ります。</li>
           <li>上部のプルダウン(リスト)で区分を切り替えます。リストに出る区分は「表示区分」タブで「スマホのリストに表示」にチェックが入っているものだけです。</li>
           <li>「年」は立教○○○年の表記で、<strong>まだ作られていない先の年度を選んでも自動的にその年度が作成されます</strong>(常に最新から2年先まで選べます)。3回チェックできる年ごとの区分では、「月」の代わりに「事前調査」「会場外」「会場内」から選びます(年1回だけの区分では、この選択自体が出ません)。</li>
           <li>「朝の神殿掃除」を選んでいるときは、「年」「月」の横に「21日」「22日」「23日」(表示名は当番表画面で変更可)のプルダウンが出ます。選ぶと、その日が当番の人だけに絞り込まれます。班タブの「日全体」はその日の当番の人だけ、「課全体」は日にちに関わらず全員を、それぞれ部署順・主任優先で表示します。</li>
@@ -4510,6 +4591,7 @@ function renderSettingsView(container) {
             <li>使っているデータの表：asagami_ で始まる19個（asagami_members〔名簿〕・asagami_attendance〔出欠〕・asagami_fiscal_years〔年度〕・asagami_category_members〔区分名簿〕・asagami_references〔参考資料〕など。asagami_geppai_dept_positions・asagami_attendance_archive は今は使っていないが消さない）。</li>
             <li>出欠の月の番号は、年度の始まりから数えます（4月＝1、10月＝7、3月＝12）。年ごとの区分では、1＝事前調査、2＝会場外、3＝会場内です。</li>
             <li>スマホの現場入力で保存すると、タップした人だけが出席（○）になり、ほかの人は空欄のままです（×にはしません）。「事前調査」だけは、タップしていない人を欠席（×）として保存します。慰労拝受の「会場外」「会場内」では、事前調査で×の人を「事前調査欠席者」として別の名簿に分けて出します（保存のしかたは同じ。「全員出席」はこの名簿の人には効きません）。</li>
+            <li>スマホ専用の表示（?field=1）のいちばん上の「営繕課出欠管理システム」をタップすると、区分名簿・表示区分・立場の編集・一覧・メンバーの部署を変更・メンバーの立場を変更を開けます（PCと同じ内容を書き換えます）。</li>
             <li>データベース（Supabase）は、②③④⑤と同じ「スパーベース」プロジェクトを共用しています。</li>
             <li>左のメニューは、大項目ごとに分けています（2026年12月3日〜）。神殿掃除＝出欠入力（朝の神殿掃除）・神殿掃除報告書・神殿掃除当番表・部署の編集・一覧（右横に担当日の個別設定）／月例参拝＝出欠入力・月例参拝報告書／慰労拝受＝出欠入力・慰労拝受記録／にをいがけデー＝出欠入力・にをいがけデー役割／名簿・共通の設定＝区分名簿・表示区分・立場の編集・一覧・メンバーの部署を変更・メンバーの立場を変更・主任の設定・古いデータの整理／資料＝資料作成・参考資料／その他＝使い方・設定。大項目の名前は太字で、中の項目は普段たたんであり、名前を押すと開きます（今開いている画面の大項目は開いたまま）。出欠入力は「表示区分」で出欠入力に表示する区分だけが、区分の名前で大項目に入ります（どれにも当たらない区分は「そのほかの出欠」）。パスワードが必要なのは設定だけです。</li>
             <li>「名簿・共通の設定」には、メンバーの部署と立場を、区分の名簿に関係なく全員分まとめて変えられる画面があります（「メンバーの部署を変更」「メンバーの立場を変更」。立場は2026年10月14日〜）。出欠入力の部署・立場の欄と同じ名簿を書き換えます。</li>
