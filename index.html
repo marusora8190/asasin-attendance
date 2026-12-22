@@ -497,6 +497,20 @@ tr[data-row-member].drag-over-bottom { box-shadow: inset 0 -2px 0 0 var(--color-
 #view-container.field-admin .duty-override-select { min-width: 0 !important; width: 60%; }
 #view-container.field-admin #nioigake-roles-body li { gap: 10px; }
 #view-container.field-admin .nioigake-date-input { font-size: 16px !important; }
+/* スマホ専用の表示（?field=1）の表紙。真ん中の題名をタッチすると、本のようにめくれる */
+.cover-stage { position: fixed; inset: 0; z-index: 10000; perspective: 1400px; overflow: hidden; touch-action: none; }
+.cover-stage[hidden] { display: none; }
+.cover-page { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; background: radial-gradient(circle at 50% 42%, #2d465c 0%, #1c2b39 55%, #121d27 100%); transform-origin: left center; backface-visibility: hidden; -webkit-backface-visibility: hidden; transition: transform 1.1s cubic-bezier(0.55, 0.05, 0.3, 1), box-shadow 1.1s; }
+.cover-page::before { content: ''; position: absolute; inset: 16px 16px 16px 26px; border: 2px solid #c9a45c; box-shadow: inset 0 0 0 5px transparent, inset 0 0 0 6px rgba(201,164,92,0.55); pointer-events: none; }
+.cover-page::after { content: ''; position: absolute; top: 0; bottom: 0; left: 0; width: 12px; background: linear-gradient(90deg, rgba(0,0,0,0.45), rgba(255,255,255,0.07)); }
+.cover-title { background: none; border: none; padding: 34px 20px; color: #f3e6c4; font-family: 'Hiragino Mincho ProN', 'Yu Mincho', 'Noto Serif JP', serif; text-align: center; text-shadow: 0 2px 6px rgba(0,0,0,0.5); cursor: pointer; }
+.cover-title span { display: block; white-space: nowrap; }
+.cover-title .cover-main { font-size: clamp(38px, 13vw, 56px); font-weight: 700; letter-spacing: 0.2em; padding-left: 0.2em; }
+.cover-title .cover-sub { font-size: clamp(21px, 7vw, 30px); letter-spacing: 0.08em; margin-top: 14px; padding-top: 16px; border-top: 1px solid #c9a45c; }
+.cover-title .cover-hint { font-family: inherit; font-size: 14px; letter-spacing: 0.2em; color: #c9a45c; margin-top: 44px; }
+.cover-stage.open { pointer-events: none; }
+.cover-stage.open .cover-page { transform: rotateY(-105deg); box-shadow: 30px 0 60px rgba(0,0,0,0.45); }
+@media (prefers-reduced-motion: reduce) { .cover-page { transition: opacity 0.3s; } .cover-stage.open .cover-page { transform: none; opacity: 0; } }
 
 .context-menu {
   position: fixed; z-index: 1000; background: white; border: 1px solid var(--color-line);
@@ -703,6 +717,29 @@ tr[data-row-member].drag-over-bottom { box-shadow: inset 0 -2px 0 0 var(--color-
 </style>
 </head>
 <body>
+<div id="field-cover" class="cover-stage no-print" hidden>
+  <div class="cover-page">
+    <button type="button" class="cover-title" aria-label="営繕課出欠管理システムを開く">
+      <span class="cover-main">営繕課</span>
+      <span class="cover-sub">出欠管理システム</span>
+      <span class="cover-hint">タッチして開く</span>
+    </button>
+  </div>
+</div>
+<script>
+// スマホ専用の表示（?field=1）のときだけ表紙を出す。開き終わったら表紙は取り除く
+(function () {
+  var cover = document.getElementById('field-cover');
+  if (new URLSearchParams(window.location.search).get('field') !== '1') return;
+  // 「Update」ボタンで読み込み直したときは、表紙を出さない
+  try { if (sessionStorage.getItem('asagami_restore_view')) return; } catch (e) {}
+  cover.hidden = false;
+  cover.querySelector('.cover-title').addEventListener('click', function () {
+    cover.classList.add('open');
+    setTimeout(function () { cover.remove(); }, 1200);
+  });
+})();
+</script>
 <div id="app"></div>
 
 <script>
@@ -4270,6 +4307,7 @@ function renderHelpView(container) {
         <p>スマホで、現場にいながら出欠(主に出席のチェック)を入力するための画面です。その端末で一度ログインしておけば、次回からはURLを開くだけで直接使えます。</p>
         <ul>
           <li>URLの末尾に <code>?field=1</code> を付けて開くと、他の画面を含まないスマホ専用の表示になります。ホーム画面に追加しておくと便利です。</li>
+          <li>スマホ専用の表示を開くと、はじめに表紙が出ます。真ん中の「営繕課出欠管理システム」をタッチすると、表紙がめくれて現場入力の画面になります。</li>
           <li>スマホ専用の表示では、いちばん上の「営繕課出欠管理システム」をタップすると、「朝の神殿掃除担当編集」「にをいがけデーの役割区分」「区分名簿」「表示区分」「立場の編集・一覧」「メンバーの部署を変更」「メンバーの立場を変更」を開いて操作できます。「← 現場入力に戻る」か、いちばん下の「閉じる」で元の画面に戻ります。</li>
           <li>上部のプルダウン(リスト)で区分を切り替えます。リストに出る区分は「表示区分」タブで「スマホのリストに表示」にチェックが入っているものだけです。</li>
           <li>「年」は立教○○○年の表記で、<strong>まだ作られていない先の年度を選んでも自動的にその年度が作成されます</strong>(常に最新から2年先まで選べます)。3回チェックできる年ごとの区分では、「月」の代わりに「事前調査」「会場外」「会場内」から選びます(年1回だけの区分では、この選択自体が出ません)。</li>
