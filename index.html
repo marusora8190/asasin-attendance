@@ -480,18 +480,20 @@ tr[data-row-member].drag-over-bottom { box-shadow: inset 0 -2px 0 0 var(--color-
 #view-container.field-admin input[type=text], #view-container.field-admin select { font-size: 16px !important; }
 #view-container.field-admin .modal-list .icon-btn { width: 32px; height: 32px; }
 /* スマホの「名簿」：指で押しやすくする。左端の印は指でつかんで行を動かせる（画面は一緒に動かさない） */
-#view-container.field-admin .member-list .att-table .drag-handle { display: inline-block; min-width: 32px; padding: 8px 0; font-size: 18px; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+#view-container.field-admin .member-list .att-table .drag-handle { display: inline-block; min-width: 24px; padding: 8px 0; font-size: 18px; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 /* No.・氏名・部署・立場は同じ書体と大きさ（16pxより小さいと iPhone が入力のとき画面を拡大する）。列幅は fitRosterColumns で中身に合わせる */
 #view-container.field-admin .member-list table.att-table { min-width: 0; width: auto; }
-#view-container.field-admin .member-list .att-table :is(th, td):nth-child(-n+5) { padding-left: 2px; padding-right: 2px; }
+#view-container.field-admin .member-list .att-table :is(th, td) { padding-left: 1px; padding-right: 1px; }
 #view-container.field-admin .member-list .att-table :is(th, td):nth-child(n+2):nth-child(-n+5),
 #view-container.field-admin .member-list .att-table :is(th, td):nth-child(n+2):nth-child(-n+5) :is(input, select) { font-family: inherit; font-size: 16px !important; font-weight: 400; line-height: 1.4; }
 #view-container.field-admin .member-list .att-table td:nth-child(n+2):nth-child(-n+5),
 #view-container.field-admin .member-list .att-table td:nth-child(n+2):nth-child(-n+5) :is(input, select) { color: var(--color-ink); }
-#view-container.field-admin .member-list .att-table td :is(input, select) { height: 30px; box-sizing: border-box; padding: 0 2px; }
+#view-container.field-admin .member-list .att-table td :is(input, select) { height: 30px; box-sizing: border-box; padding: 0 1px; text-align: center; text-align-last: center; }
 /* 下向きの印を出さないぶん列を狭くする（押せば今までどおり一覧が出る） */
 #view-container.field-admin .member-list .att-table td select { -webkit-appearance: none; appearance: none; background-image: none; text-overflow: clip; }
-#view-container.field-admin .member-list .att-table .icon-btn { width: 32px; height: 32px; }
+#view-container.field-admin .member-list .att-table .icon-btn { width: 30px; height: 32px; }
+#view-container.field-admin .member-list .att-table td > div { gap: 2px !important; }
+#view-container.field-admin .member-list .att-table :is(th, td):is(:first-child, :last-child) { width: 1% !important; min-width: 0 !important; }
 #view-container.field-admin .member-list .att-table td { padding-top: 4px; padding-bottom: 4px; }
 #view-container.field-admin [id^="category-members-list"] li > span:first-child,
 #view-container.field-admin [id^="category-members-header"] > span:first-child { position: sticky; left: 0; background: white; z-index: 1; }
@@ -6305,13 +6307,24 @@ function computeSummary(memberId, category) {
   return { present, absent, rate: total > 0 ? present / total : null };
 }
 
-function renderMasterSelect(field, memberId, currentValue, masterList, compact) {
+// スマホの「名簿」だけで使う短い表示（保存している部署・立場の名前は変えない）
+const ROSTER_SHORT_LABELS = {
+  department: { '営繕課': '営繕', '現場第一班': '一班', '現場第二班': '二班', '現場第三班': '三班', '製材班': '製材', '大工班': '大工', '木工班': '木工', '鉄工班': '鉄工', '空調衛生係': '空調' },
+  position: { '営繕課長': '課長', '特別ひのきしん者': '特ひ', '嘱託': '嘱託', '勤務者': '勤務', '3年目ひのきしん者': '三ひ', '2年目ひのきしん者': '二ひ', '1年目ひのきしん者': '一ひ' },
+};
+// 全角の数字や前後の空白の違いがあっても当てはまるようにする。表に無い名前はそのまま出す
+function rosterShortLabel(field, name) {
+  return ROSTER_SHORT_LABELS[field]?.[String(name).normalize('NFKC').trim()] ?? name;
+}
+
+function renderMasterSelect(field, memberId, currentValue, masterList, compact, short) {
+  const label = (name) => short ? rosterShortLabel(field, name) : name;
   const options = masterList.map(item =>
-    `<option value="${escapeHtml(item.name)}" ${item.name === currentValue ? 'selected' : ''}>${escapeHtml(item.name)}</option>`
+    `<option value="${escapeHtml(item.name)}" ${item.name === currentValue ? 'selected' : ''}>${escapeHtml(label(item.name))}</option>`
   ).join('');
   const hasCurrent = masterList.some(item => item.name === currentValue);
-  const extra = (!hasCurrent && currentValue) ? `<option value="${escapeHtml(currentValue)}" selected>${escapeHtml(currentValue)}（一覧に無い値）</option>` : '';
-  const blank = `<option value="" ${!currentValue ? 'selected' : ''}>（未設定）</option>`;
+  const extra = (!hasCurrent && currentValue) ? `<option value="${escapeHtml(currentValue)}" selected>${escapeHtml(label(currentValue))}${short ? '' : '（一覧に無い値）'}</option>` : '';
+  const blank = `<option value="" ${!currentValue ? 'selected' : ''}>${short ? '－' : '（未設定）'}</option>`;
   const style = compact ? ' style="width:100%;box-sizing:border-box;"' : '';
   return `<select class="att-select" data-field="${field}" data-member="${memberId}"${style}>${blank}${extra}${options}</select>`;
 }
@@ -6550,8 +6563,8 @@ function renderGridView(container) {
           ${m._isTransport ? '<span title="運転" style="display:inline-block;font-size:9px;white-space:nowrap;color:var(--color-ink-soft);font-weight:700;">マイクロ運転手</span>' : ''}
           </div>
         </td>` : ''}
-        <td style="width:150px;min-width:150px;max-width:150px;">${renderMasterSelect('department', m.id, m.department, state.departments, true)}</td>
-        <td style="width:200px;min-width:200px;max-width:200px;">${renderMasterSelect('position', m.id, m.position, state.positions, true)}</td>
+        <td style="width:150px;min-width:150px;max-width:150px;">${renderMasterSelect('department', m.id, m.department, state.departments, true, isRoster && isFieldOnlyMode())}</td>
+        <td style="width:200px;min-width:200px;max-width:200px;">${renderMasterSelect('position', m.id, m.position, state.positions, true, isRoster && isFieldOnlyMode())}</td>
         ${cells}
         ${isRoster ? '' : `<td style="text-align:center;color:var(--color-present);font-weight:500;">${s.present}</td>
         <td style="text-align:center;color:var(--color-absent);font-weight:500;">${s.absent}</td>`}
@@ -6775,7 +6788,7 @@ function fitRosterColumns() {
   for (let col = 2; col <= 5; col++) {
     const cells = [...table.querySelectorAll(`tr > :nth-child(${col})`)];
     // 文字の幅＋入力欄の内側の余白と枠の分
-    const width = `${Math.ceil(Math.max(...cells.map((c) => ctx.measureText(textOf(c)).width))) + 10}px`;
+    const width = `${Math.ceil(Math.max(...cells.map((c) => ctx.measureText(textOf(c)).width))) + 6}px`;
     cells.forEach((c) => ['width', 'min-width', 'max-width'].forEach((p) => c.style.setProperty(p, width, 'important')));
   }
 }
